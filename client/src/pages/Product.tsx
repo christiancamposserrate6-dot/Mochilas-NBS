@@ -1,5 +1,5 @@
 import { ArrowLeft, ChevronRight, Minus, Plus, ShoppingBag } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useRoute } from "wouter";
 import { Product, formatPrice, products } from "@/lib/store";
 import StoreHeader from "@/components/store/StoreHeader";
@@ -14,6 +14,10 @@ export default function ProductPage() {
   const [quantity, setQuantity] = useState(1);
   const [cartOpen, setCartOpen] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, [product?.slug]);
 
   if (!product) return <div className="not-found"><Link href="/">Volver a la tienda</Link><h1>Este producto no está disponible.</h1></div>;
 
