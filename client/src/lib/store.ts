@@ -79,32 +79,6 @@ export const products: Product[] = [
     price: null,
     available: true,
   },
-  {
-    id: "nbs-montana",
-    slug: "mochila-nbs-montana",
-    name: "Mochila NBS Montaña",
-    category: "Mochilas",
-    collection: "NBS",
-    description: "La identidad NBS en una mochila lista para acompañar cada día.",
-    image: "/products/1000198181.jpg",
-    gallery: ["/products/1000198181.jpg", "/products/1000198161.jpg"],
-    badge: "NBS",
-    price: null,
-    available: true,
-  },
-  {
-    id: "labubu-set",
-    slug: "set-escolar-labubu",
-    name: "Set escolar Labubu",
-    category: "Sets escolares",
-    collection: "NBS Collection",
-    description: "Set escolar coordinado con mochila, lonchera y estuche a juego.",
-    image: "/products/1000198252.jpg",
-    gallery: ["/products/1000198252.jpg", "/products/1000198167.jpg"],
-    badge: "Nuevo",
-    price: null,
-    available: true,
-  },
 ];
 
 export const categories: Category[] = ["Todos", "Mochilas", "Infantil", "Con ruedas", "Loncheras", "Sets escolares"];
