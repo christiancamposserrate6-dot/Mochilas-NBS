@@ -1,25 +1,37 @@
-import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
-import { Streamdown } from 'streamdown';
+import { ArrowDownRight, ArrowRight, Check, ChevronDown, SlidersHorizontal, Sparkles } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Link } from "wouter";
+import CartDrawer, { CartItem } from "@/components/store/CartDrawer";
+import ProductCard from "@/components/store/ProductCard";
+import StoreHeader from "@/components/store/StoreHeader";
+import { Category, categories, Product, products } from "@/lib/store";
 
-/**
- * All content in this page are only for example, replace with your own feature implementation
- * When building pages, remember your instructions in Frontend Workflow, Frontend Best Practices, Design Guide and Common Pitfalls
- */
+const collectionBlocks = [
+  { label: "01 / NBS", title: "Esenciales que van contigo", description: "Mochilas para moverse ligero, todos los días.", image: "/products/1000198181.jpg", tone: "collection-nbs" },
+  { label: "02 / NBS Collection", title: "Color para volver a clases", description: "Diseños que convierten la rutina en aventura.", image: "/products/1000198167.jpg", tone: "collection-kids" },
+];
+
 export default function Home() {
-  // If theme is switchable in App.tsx, we can implement theme toggling like this:
-  // const { theme, toggleTheme } = useTheme();
+  const [category, setCategory] = useState<Category>("Todos");
+  const [sort, setSort] = useState("featured");
+  const [search, setSearch] = useState("");
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [activeFilter, setActiveFilter] = useState(false);
+  const filtered = useMemo(() => { const result = products.filter(product => (category === "Todos" || product.category === category) && `${product.name} ${product.description}`.toLowerCase().includes(search.toLowerCase())); if (sort === "name") return [...result].sort((a, b) => a.name.localeCompare(b.name)); if (sort === "price") return [...result].sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity)); return [...result].sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured))); }, [category, search, sort]);
+  const addToCart = (product: Product) => { setCart(current => { const found = current.find(item => item.product.id === product.id); return found ? current.map(item => item.product.id === product.id ? { ...item, quantity: item.quantity + 1 } : item) : [...current, { product, quantity: 1 }]; }); setCartOpen(true); };
+  const updateCart = (id: string, quantity: number) => setCart(current => quantity < 1 ? current.filter(item => item.product.id !== id) : current.map(item => item.product.id === id ? { ...item, quantity } : item));
+  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  return (
-    <div className="min-h-screen flex flex-col">
-      <main>
-        {/* Example: lucide-react for icons */}
-        <Loader2 className="animate-spin" />
-        Example Page
-        {/* Example: Streamdown for markdown rendering */}
-        <Streamdown>Any **markdown** content</Streamdown>
-        <Button variant="default">Example Button</Button>
-      </main>
-    </div>
-  );
+  return <div className="store-shell"><StoreHeader cartCount={cartCount} onCart={() => setCartOpen(true)} /><main>
+    <section className="hero"><div className="hero-copy"><span className="eyebrow hero-eyebrow">Mochilas NBS / 2026</span><h1>TU PRÓXIMA<br /><em>MOCHILA</em><br />ESTÁ AQUÍ<span className="hero-period">.</span></h1><p>Diseños para acompañar cada día, cada clase y cada aventura.</p><a className="button button-dark" href="#catalogo">Explorar colección <ArrowRight size={17} /></a></div><div className="hero-visual"><img src="/products/1000198165.jpg" alt="Colección de mochilas NBS" /><div className="hero-stamp"><span>DESCUBRE</span><strong>NBS</strong><span>COLLECTION</span></div><div className="hero-vertical">LISTOS PARA CADA AVENTURA</div></div><div className="hero-index">01 <span /> 04</div></section>
+    <div className="ticker"><div><Sparkles size={15} /> NUEVA TEMPORADA <span>•</span> DISEÑOS QUE VAN CONTIGO <span>•</span> NBS COLLECTION <span>•</span> NUEVA TEMPORADA <span>•</span></div></div>
+    <section className="intro-section" id="nosotros"><div className="intro-mark">NBS<span>®</span></div><div><span className="eyebrow">Una marca para cada camino</span><h2>Diseño que se mueve<br /><i>contigo.</i></h2></div><div className="intro-copy"><p>En NBS seleccionamos mochilas y accesorios con personalidad, pensados para acompañar el colegio, el trabajo y los planes que aparecen en el camino.</p><a href="#colecciones" className="text-link">Conoce nuestras colecciones <ArrowRight size={16} /></a></div></section>
+    <section className="collections-section" id="colecciones"><div className="section-heading"><div><span className="eyebrow">Explora por mood</span><h2>Encuentra tu estilo.</h2></div><span className="section-count">02 colecciones</span></div><div className="collection-grid">{collectionBlocks.map((block, index) => <Link href="#catalogo" className={`collection-block ${block.tone}`} key={block.label}><img src={block.image} alt={block.title} /><div className="collection-shade" /><div className="collection-content"><span>{block.label}</span><h3>{block.title}</h3><p>{block.description}</p><span className="collection-link">Explorar <ArrowUpRightIcon /></span></div><span className="collection-number">0{index + 1}</span></Link>)}</div></section>
+    <section className="catalog-section" id="catalogo"><div className="catalog-head"><div><span className="eyebrow">La selección NBS</span><h2>Lo que estás buscando.</h2></div><p>{filtered.length} productos<br />para descubrir</p></div><div className="catalog-controls"><div className="category-scroll">{categories.map(item => <button key={item} className={item === category ? "active" : ""} onClick={() => setCategory(item)}>{item}</button>)}</div><div className="control-actions"><div className="search-wrap"><input id="catalog-search" placeholder="Buscar" value={search} onChange={event => setSearch(event.target.value)} aria-label="Buscar productos" /></div><button className={`filter-toggle ${activeFilter ? "active" : ""}`} onClick={() => setActiveFilter(current => !current)}><SlidersHorizontal size={16} /> Filtrar <ChevronDown size={14} /></button></div></div>{activeFilter && <div className="filter-panel"><span>Ordenar por</span><button className={sort === "featured" ? "active" : ""} onClick={() => setSort("featured")}>Destacados <Check size={14} /></button><button className={sort === "name" ? "active" : ""} onClick={() => setSort("name")}>Nombre A–Z <Check size={14} /></button><button className={sort === "price" ? "active" : ""} onClick={() => setSort("price")}>Precio <Check size={14} /></button></div>}<div className="product-grid">{filtered.map(product => <ProductCard key={product.id} product={product} onAdd={addToCart} />)}</div>{filtered.length === 0 && <div className="empty-results"><h3>No encontramos ese producto.</h3><p>Prueba con otra búsqueda o vuelve a ver todos los productos.</p><button className="button button-dark" onClick={() => { setSearch(""); setCategory("Todos"); }}>Ver todo</button></div>}<div className="catalog-foot"><span>Mostrando {filtered.length} de {products.length}</span><span className="catalog-foot-line" /></div></section>
+    <section className="feature-banner"><div className="feature-image"><img src="/products/1000198163.jpg" alt="Mochilas escolares NBS" /></div><div className="feature-copy"><span className="eyebrow">NBS Collection</span><h2>Pequeñas<br /><em>aventuras,</em><br />grandes historias.</h2><p>La vuelta a clases se siente diferente cuando tu mochila tiene algo que decir.</p><Link className="button button-light" href="#catalogo">Descubrir infantil <ArrowRight size={17} /></Link></div></section>
+    <section className="trust-section"><div><span className="eyebrow">Tu pedido, a tu manera</span><h2>Compra fácil.<br /><i>Elige con calma.</i></h2></div><div className="trust-points"><div><span>01</span><strong>Explora</strong><p>Encuentra el modelo que va contigo.</p></div><div><span>02</span><strong>Selecciona</strong><p>Guarda tus favoritos en el carrito.</p></div><div><span>03</span><strong>Confirma</strong><p>Te atendemos por WhatsApp.</p></div></div></section>
+  </main><footer className="site-footer"><div className="footer-brand"><span className="footer-logo">NBS<span>.</span></span><p>Diseño que se mueve contigo.</p></div><div className="footer-links"><a href="#colecciones">Colecciones</a><a href="#catalogo">Catálogo</a><a href="#nosotros">Nosotros</a></div><div className="footer-note">Precios y disponibilidad<br />por confirmar.</div></footer><CartDrawer open={cartOpen} items={cart} onClose={() => setCartOpen(false)} onUpdate={updateCart} onRemove={id => updateCart(id, 0)} /></div>;
 }
+
+function ArrowUpRightIcon() { return <ArrowDownRight size={18} className="arrow-up-right" />; }

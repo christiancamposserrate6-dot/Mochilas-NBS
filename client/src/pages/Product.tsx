@@ -1,0 +1,29 @@
+import { ArrowLeft, ChevronRight, Minus, Plus, ShoppingBag } from "lucide-react";
+import { useState } from "react";
+import { Link, useRoute } from "wouter";
+import { Product, formatPrice, products } from "@/lib/store";
+import StoreHeader from "@/components/store/StoreHeader";
+import CartDrawer, { CartItem } from "@/components/store/CartDrawer";
+import ProductCard from "@/components/store/ProductCard";
+
+export default function ProductPage() {
+  const [, params] = useRoute("/producto/:slug");
+  const product = products.find(item => item.slug === params?.slug);
+  const [selectedImage, setSelectedImage] = useState(0);
+  const [quantity, setQuantity] = useState(1);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [cart, setCart] = useState<CartItem[]>([]);
+  if (!product) return <div className="not-found"><Link href="/">Volver a la tienda</Link><h1>Este producto no está disponible.</h1></div>;
+
+  const addToCart = (item: Product, amount = 1) => { setCart(current => { const found = current.find(row => row.product.id === item.id); return found ? current.map(row => row.product.id === item.id ? { ...row, quantity: row.quantity + amount } : row) : [...current, { product: item, quantity: amount }]; }); setCartOpen(true); };
+  const update = (id: string, amount: number) => setCart(current => amount < 1 ? current.filter(item => item.product.id !== id) : current.map(item => item.product.id === id ? { ...item, quantity: amount } : item));
+  const related = products.filter(item => item.id !== product.id && item.collection === product.collection).slice(0, 3);
+
+  return <div className="store-shell"><StoreHeader cartCount={cart.reduce((sum, item) => sum + item.quantity, 0)} onCart={() => setCartOpen(true)} /><main className="product-page">
+    <div className="breadcrumb"><Link href="/">Inicio</Link><ChevronRight size={14} /><Link href="/#catalogo">Catálogo</Link><ChevronRight size={14} /><span>{product.name}</span></div>
+    <Link href="/#catalogo" className="back-link"><ArrowLeft size={16} /> Volver al catálogo</Link>
+    <div className="product-layout"><div className="product-gallery"><div className="product-main-image"><img src={product.gallery[selectedImage]} alt={product.name} /></div><div className="thumbnail-row">{product.gallery.map((image, index) => <button className={index === selectedImage ? "is-selected" : ""} key={image} onClick={() => setSelectedImage(index)}><img src={image} alt={`${product.name} vista ${index + 1}`} /></button>)}</div></div>
+      <div className="product-detail"><span className="eyebrow">{product.collection} / {product.category}</span><h1>{product.name}</h1><p className="detail-price">{formatPrice(product.price)}</p><div className="detail-rule" /><p className="detail-description">{product.description}</p><div className="availability"><span className="availability-dot" /> Disponible para confirmar</div><div className="purchase-row"><div className="quantity-control large"><button onClick={() => setQuantity(Math.max(1, quantity - 1))} aria-label="Disminuir cantidad"><Minus size={16} /></button><span>{quantity}</span><button onClick={() => setQuantity(quantity + 1)} aria-label="Aumentar cantidad"><Plus size={16} /></button></div><button className="button button-teal purchase-button" onClick={() => addToCart(product, quantity)}><ShoppingBag size={17} /> Agregar al carrito</button></div><p className="detail-note">Los precios y disponibilidad final se confirman antes de enviar el pedido.</p></div></div>
+    <section className="related-section"><div className="section-heading"><div><span className="eyebrow">También puede interesarte</span><h2>Más de {product.collection}</h2></div><Link href="/#catalogo" className="text-link">Ver todo <ArrowLeft size={16} className="rotate-180" /></Link></div><div className="related-grid">{related.map(item => <ProductCard key={item.id} product={item} onAdd={addToCart} />)}</div></section>
+  </main><CartDrawer open={cartOpen} items={cart} onClose={() => setCartOpen(false)} onUpdate={update} onRemove={id => update(id, 0)} /></div>;
+}
