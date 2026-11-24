@@ -19,6 +19,7 @@ export default function StoreHeader({ cartCount, onCart }: { cartCount: number; 
           <a href="#colecciones" onClick={() => setMenuOpen(false)}>Colecciones</a>
           <a href="#catalogo" onClick={() => setMenuOpen(false)}>Catálogo</a>
           <a href="#nosotros" onClick={() => setMenuOpen(false)}>NBS / Nosotros</a>
+          <Link href="/admin" onClick={() => setMenuOpen(false)}>Panel administrativo</Link>
         </nav>
         <div className="header-actions">
           <button aria-label="Buscar productos" onClick={() => { navigate("/#catalogo"); setTimeout(() => document.getElementById("catalog-search")?.focus(), 50); }}><Search size={19} /></button>

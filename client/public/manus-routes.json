@@ -1,1 +1,1 @@
-{"routes":[{"path":"/","title":"Mochilas NBS"},{"path":"/producto/:slug","title":"Producto NBS"},{"path":"/404","title":"Página no encontrada"}]}
+{"routes":[{"path":"/","title":"Mochilas NBS"},{"path":"/producto/:slug","title":"Producto NBS"},{"path":"/admin","title":"Panel administrativo NBS"},{"path":"/404","title":"Página no encontrada"}]}
