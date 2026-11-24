@@ -377,3 +377,21 @@ a { color: inherit; text-decoration: none; }
   .visual-corner-bottom { bottom: 19px; left: 19px; }
   .product-detail { padding-right: 0; }
 }
+
+/* Refined product image treatment */
+.product-visual-stage,
+.product-gallery-sonic-ruedas .product-visual-stage,
+.product-gallery-minecraft-adventure .product-visual-stage,
+.product-gallery-labubu-rosa .product-visual-stage { min-height: min(655px, 60vw); padding: 14px; overflow: hidden; border-radius: 28px; background: linear-gradient(145deg, #eef7f4 0%, #deece8 100%); }
+.product-visual-stage::before,
+.product-visual-stage::after { display: none; }
+.product-visual-stage .product-main-image { min-height: 420px; overflow: hidden; border-radius: 20px; background: #d9e5e1; box-shadow: 0 8px 22px rgba(18,23,23,.09); }
+.product-visual-stage .product-main-image img { border-radius: 20px; }
+@media (max-width: 640px) {
+  .product-visual-stage,
+  .product-gallery-sonic-ruedas .product-visual-stage,
+  .product-gallery-minecraft-adventure .product-visual-stage,
+  .product-gallery-labubu-rosa .product-visual-stage { height: 112vw; min-height: 0; max-height: 520px; padding: 10px; border-radius: 22px; }
+  .product-visual-stage .product-main-image { min-height: 0; border-radius: 16px; }
+  .product-visual-stage .product-main-image img { border-radius: 16px; }
+}
