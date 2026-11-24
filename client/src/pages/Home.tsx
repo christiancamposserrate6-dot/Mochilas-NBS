@@ -49,7 +49,7 @@ export default function Home() {
           <p>Modelos para el colegio, el día a día y cada aventura.</p>
           <a href="#catalogo" className="button button-dark">Ver catálogo <ArrowRight size={16} /></a>
         </div>
-        <div className="simple-hero-image"><img src="/products/1000198165.jpg" alt="Mochilas NBS" /><span>DISEÑOS QUE VAN CONTIGO</span></div>
+        <div className="simple-hero-image"><img src="/products/1000198435.jpg" alt="Set LaYu escolar NBS" /><span>DISEÑOS QUE VAN CONTIGO</span></div>
       </section>
 
       <section className="quick-categories" id="colecciones">
