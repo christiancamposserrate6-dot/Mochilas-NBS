@@ -1,5 +1,11 @@
 export type Category = "Todos" | "Mochilas" | "Infantil" | "Con ruedas" | "Loncheras" | "Sets escolares";
 
+export type ProductOption = {
+  id: string;
+  name: string;
+  price: number | null;
+};
+
 export type Product = {
   id: string;
   slug: string;
@@ -13,6 +19,7 @@ export type Product = {
   featured?: boolean;
   price: number | null;
   available: boolean;
+  options: ProductOption[];
 };
 
 export const STORE_CONFIG = {
@@ -21,6 +28,12 @@ export const STORE_CONFIG = {
   email: "",
   instagram: "",
 };
+
+const standardOptions: ProductOption[] = [
+  { id: "mochila", name: "Mochila", price: null },
+  { id: "lonchera", name: "Lonchera", price: null },
+  { id: "estuchera", name: "Estuchera", price: null },
+];
 
 export const products: Product[] = [
   {
@@ -36,20 +49,26 @@ export const products: Product[] = [
     featured: true,
     price: null,
     available: true,
+    options: standardOptions,
   },
   {
     id: "sonic-ruedas",
     slug: "mochila-con-ruedas-sonic-3",
-    name: "Mochila con ruedas Sonic 3",
+    name: "Set Sonic",
     category: "Con ruedas",
     collection: "NBS Collection",
-    description: "Diseño escolar con ruedas y estampado Sonic 3. Disponible para confirmar.",
+    description: "Set escolar Sonic 3 para elegir por pieza: mochila, lonchera o estuchera.",
     image: "/products/1000198163.jpg",
     gallery: ["/products/1000198163.jpg"],
     badge: "Escolar",
     featured: true,
     price: null,
     available: true,
+    options: [
+      { id: "mochila", name: "Mochila", price: 175 },
+      { id: "lonchera", name: "Lonchera", price: 150 },
+      { id: "estuchera", name: "Estuchera", price: 75 },
+    ],
   },
   {
     id: "minecraft-adventure",
@@ -64,11 +83,12 @@ export const products: Product[] = [
     featured: true,
     price: null,
     available: true,
+    options: standardOptions,
   },
   {
     id: "labubu-rosa",
     slug: "coleccion-labubu-rosa",
-    name: "Colección Labubu Rosa",
+    name: "Set Labubu Rosa",
     category: "Infantil",
     collection: "NBS Collection",
     description: "Una línea alegre de mochilas, loncheras y estuches para volver a clases.",
@@ -78,6 +98,7 @@ export const products: Product[] = [
     featured: true,
     price: null,
     available: true,
+    options: standardOptions,
   },
 ];
 
@@ -85,5 +106,5 @@ export const categories: Category[] = ["Todos", "Mochilas", "Infantil", "Con rue
 
 export function formatPrice(price: number | null) {
   if (price === null) return "Precio por confirmar";
-  return new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(price);
+  return `Bs ${new Intl.NumberFormat("es-BO", { maximumFractionDigits: 0 }).format(price)}`;
 }
