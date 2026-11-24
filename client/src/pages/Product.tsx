@@ -1,5 +1,5 @@
 import { ArrowLeft, ChevronRight, Minus, Plus, ShoppingBag } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { Link, useRoute } from "wouter";
 import { Product, formatPrice, products } from "@/lib/store";
 import StoreHeader from "@/components/store/StoreHeader";
@@ -15,7 +15,7 @@ export default function ProductPage() {
   const [cartOpen, setCartOpen] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   }, [product?.slug]);
 
