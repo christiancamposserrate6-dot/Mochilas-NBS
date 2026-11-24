@@ -4,9 +4,11 @@ import { Link } from "wouter";
 import CartDrawer, { CartItem } from "@/components/store/CartDrawer";
 import ProductCard from "@/components/store/ProductCard";
 import StoreHeader from "@/components/store/StoreHeader";
-import { Category, categories, Product, products } from "@/lib/store";
+import { Category, Product, useStoreCategories, useStoreProducts } from "@/lib/store";
 
 export default function Home() {
+  const products = useStoreProducts();
+  const categories = useStoreCategories();
   const [category, setCategory] = useState<Category>("Todos");
   const [sort, setSort] = useState("featured");
   const [search, setSearch] = useState("");

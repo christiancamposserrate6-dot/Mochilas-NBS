@@ -1,13 +1,14 @@
 import { ArrowLeft, ChevronRight, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useLayoutEffect, useState } from "react";
 import { Link, useRoute } from "wouter";
-import { Product, formatPrice, products } from "@/lib/store";
+import { Product, formatPrice, useStoreProducts } from "@/lib/store";
 import StoreHeader from "@/components/store/StoreHeader";
 import CartDrawer, { CartItem } from "@/components/store/CartDrawer";
 import ProductCard from "@/components/store/ProductCard";
 
 export default function ProductPage() {
   const [, params] = useRoute("/producto/:slug");
+  const products = useStoreProducts();
   const product = products.find(item => item.slug === params?.slug);
   const [selectedImage, setSelectedImage] = useState(0);
   const [selectedOptionId, setSelectedOptionId] = useState(product?.options[0]?.id ?? "");
