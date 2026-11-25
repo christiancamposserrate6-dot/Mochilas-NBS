@@ -1,17 +1,18 @@
 import { Minus, Plus, Send, Trash2, X } from "lucide-react";
-import { Product, STORE_CONFIG, formatPrice } from "@/lib/store";
+import { Product, formatPrice, useStoreSettings } from "@/lib/store";
 
 export type CartItem = { product: Product; quantity: number };
 
 export default function CartDrawer({ open, items, onClose, onUpdate, onRemove }: { open: boolean; items: CartItem[]; onClose: () => void; onUpdate: (id: string, quantity: number) => void; onRemove: (id: string) => void }) {
+  const settings = useStoreSettings();
   const hasPendingPrice = items.some(({ product }) => product.price === null);
   const total = items.reduce((sum, item) => sum + (item.product.price ?? 0) * item.quantity, 0);
   const message = [
-    `Hola, quiero realizar este pedido en ${STORE_CONFIG.businessName}:`,
+    `Hola, quiero realizar este pedido en ${settings.businessName}:`,
     ...items.map(({ product, quantity }) => `• ${product.name} | Cantidad: ${quantity} | Precio unitario: ${formatPrice(product.price)} | Subtotal: ${product.price === null ? "Por confirmar" : formatPrice(product.price * quantity)}`),
     `Total: ${hasPendingPrice ? "Por confirmar" : formatPrice(total)}`,
   ].join("\n");
-  const whatsappUrl = STORE_CONFIG.whatsapp ? `https://wa.me/${STORE_CONFIG.whatsapp}?text=${encodeURIComponent(message)}` : "";
+  const whatsappUrl = settings.whatsapp ? `https://wa.me/${settings.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(message)}` : "";
 
   return <>
     {open && <button className="drawer-backdrop" aria-label="Cerrar carrito" onClick={onClose} />}
@@ -24,7 +25,7 @@ export default function CartDrawer({ open, items, onClose, onUpdate, onRemove }:
             <div className="quantity-control"><button onClick={() => onUpdate(product.id, quantity - 1)} aria-label="Disminuir cantidad"><Minus size={14} /></button><span>{quantity}</span><button onClick={() => onUpdate(product.id, quantity + 1)} aria-label="Aumentar cantidad"><Plus size={14} /></button></div>
           </div>
         </div>)}</div>
-        <div className="cart-summary"><div><span>Subtotal</span><strong>{hasPendingPrice ? "Por confirmar" : formatPrice(total)}</strong></div><p>El precio final se confirma por WhatsApp antes de cerrar el pedido.</p><button className="button button-teal full-width" disabled={!STORE_CONFIG.whatsapp} onClick={() => { if (whatsappUrl) window.open(whatsappUrl, "_blank"); }}><Send size={16} />{STORE_CONFIG.whatsapp ? "Enviar pedido por WhatsApp" : "WhatsApp pendiente de configurar"}</button></div>
+        <div className="cart-summary"><div><span>Subtotal</span><strong>{hasPendingPrice ? "Por confirmar" : formatPrice(total)}</strong></div><p>El precio final se confirma por WhatsApp antes de cerrar el pedido.</p><button className="button button-teal full-width" disabled={!settings.whatsapp} onClick={() => { if (whatsappUrl) window.open(whatsappUrl, "_blank"); }}><Send size={16} />{settings.whatsapp ? "Enviar pedido por WhatsApp" : "WhatsApp pendiente de configurar"}</button></div>
       </>}
     </aside>
   </>;

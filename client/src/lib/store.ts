@@ -25,6 +25,7 @@ export type Product = {
 };
 
 export const STORE_CONFIG = { businessName: "Mochilas NBS", whatsapp: "", email: "", instagram: "" };
+export type StoreSettings = typeof STORE_CONFIG;
 const PRODUCTS_KEY = "nbs-admin-products";
 const CATEGORIES_KEY = "nbs-admin-categories";
 const UPDATE_EVENT = "nbs-store-updated";
@@ -51,6 +52,8 @@ export function getProducts() { return readStored<Product[]>(PRODUCTS_KEY, produ
 export function saveProducts(value: Product[]) { localStorage.setItem(PRODUCTS_KEY, JSON.stringify(value)); notifyStoreChange(); }
 export function getCategories() { return readStored<string[]>(CATEGORIES_KEY, categories); }
 export function saveCategories(value: string[]) { localStorage.setItem(CATEGORIES_KEY, JSON.stringify(value)); notifyStoreChange(); }
+export function getStoreSettings(): StoreSettings { return readStored<StoreSettings>("nbs-admin-settings", STORE_CONFIG); }
+export function saveStoreSettings(value: StoreSettings) { localStorage.setItem("nbs-admin-settings", JSON.stringify(value)); notifyStoreChange(); }
 export function useStoreProducts() {
   const [value, setValue] = useState<Product[]>(getProducts);
   useEffect(() => { const refresh = () => setValue(getProducts()); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
@@ -59,6 +62,11 @@ export function useStoreProducts() {
 export function useStoreCategories() {
   const [value, setValue] = useState<string[]>(getCategories);
   useEffect(() => { const refresh = () => setValue(getCategories()); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
+  return value;
+}
+export function useStoreSettings() {
+  const [value, setValue] = useState<StoreSettings>(getStoreSettings);
+  useEffect(() => { const refresh = () => setValue(getStoreSettings()); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
   return value;
 }
 

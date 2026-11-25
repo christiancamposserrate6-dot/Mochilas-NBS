@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { startLogin } from "@/const";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { Product, ProductOption, saveCategories, saveProducts, useStoreCategories, useStoreProducts } from "@/lib/store";
+import { Product, ProductOption, getStoreSettings, saveCategories, saveProducts, saveStoreSettings, useStoreCategories, useStoreProducts } from "@/lib/store";
 
 type AdminSection = "products" | "categories" | "settings";
 const emptyOptions: ProductOption[] = [{ id: "mochila", name: "Mochila", price: null }, { id: "lonchera", name: "Lonchera", price: null }, { id: "estuchera", name: "Estuchera", price: null }];
@@ -19,8 +19,9 @@ export default function AdminPage() {
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState<Product>(emptyForm());
   const [newCategory, setNewCategory] = useState("");
-  const [businessName, setBusinessName] = useState("Mochilas NBS");
-  const [whatsapp, setWhatsapp] = useState("");
+  const savedSettings = getStoreSettings();
+  const [businessName, setBusinessName] = useState(savedSettings.businessName);
+  const [whatsapp, setWhatsapp] = useState(savedSettings.whatsapp);
   const [saved, setSaved] = useState(false);
 
   const openNewProduct = () => { setEditingProduct(null); setCreating(true); setForm(emptyForm()); };
@@ -36,7 +37,7 @@ export default function AdminPage() {
   const deleteProduct = (id: string) => { if (window.confirm("¿Eliminar este producto del catálogo?")) saveProducts(products.filter(product => product.id !== id)); };
   const addCategory = () => { const value = newCategory.trim(); if (!value || categoryList.includes(value)) return; saveCategories([...categoryList, value]); setNewCategory(""); };
   const deleteCategory = (category: string) => { if (category === "Todos") return; if (window.confirm(`¿Eliminar la categoría ${category}?`)) saveCategories(categoryList.filter(item => item !== category)); };
-  const saveSettings = () => { localStorage.setItem("nbs-admin-settings", JSON.stringify({ businessName, whatsapp })); setSaved(true); window.setTimeout(() => setSaved(false), 2200); };
+  const saveSettings = () => { saveStoreSettings({ businessName, whatsapp, email: "", instagram: "" }); setSaved(true); window.setTimeout(() => setSaved(false), 2200); };
 
   return <main className="admin-page">
     <div className="admin-topbar"><Link href="/" className="admin-back"><ArrowLeft size={16} /> Volver a la tienda</Link><span className="admin-mark">NBS<span>.</span> / ADMIN</span></div>
@@ -54,6 +55,19 @@ export default function AdminPage() {
 }
 
 function ProductForm({ form, setForm, categoryList, onSave, onCancel }: { form: Product; setForm: (value: Product) => void; categoryList: string[]; onSave: () => void; onCancel: () => void }) {
-  const update = (key: keyof Product, value: string) => setForm({ ...form, [key]: value });
-  return <div className="admin-product-form"><label>Nombre del producto<input value={form.name} onChange={event => update("name", event.target.value)} placeholder="Ej. Set escolar" autoFocus /></label><label>Categoría<select value={form.category} onChange={event => update("category", event.target.value)}>{categoryList.filter(category => category !== "Todos").map(category => <option key={category}>{category}</option>)}</select></label><label>Descripción<textarea value={form.description} onChange={event => update("description", event.target.value)} placeholder="Descripción breve del producto" /></label><label>Ruta o URL de imagen<input value={form.image} onChange={event => { const image = event.target.value; setForm({ ...form, image, gallery: [image] }); }} placeholder="/products/imagen.jpg" /></label><div className="admin-form-actions"><button className="button button-dark" onClick={onCancel}>Cancelar</button><button className="button button-teal" onClick={onSave}><Save size={15} /> Guardar producto</button></div></div>;
+  const update = <K extends keyof Product>(key: K, value: Product[K]) => setForm({ ...form, [key]: value });
+  const updateOption = (index: number, patch: Partial<ProductOption>) => update("options", form.options.map((option, optionIndex) => optionIndex === index ? { ...option, ...patch } : option));
+  const addOption = () => update("options", [...form.options, { id: `option-${Date.now()}`, name: "", price: null }]);
+  const removeOption = (index: number) => update("options", form.options.filter((_, optionIndex) => optionIndex !== index));
+  const updateGallery = (value: string) => { const gallery = value.split("\n").map(item => item.trim()).filter(Boolean); update("gallery", gallery.length ? gallery : [form.image]); };
+  return <div className="admin-product-form">
+    <label>Nombre del producto<input value={form.name} onChange={event => update("name", event.target.value)} placeholder="Ej. Set escolar" autoFocus /></label>
+    <label>Categoría<select value={form.category} onChange={event => update("category", event.target.value)}>{categoryList.filter(category => category !== "Todos").map(category => <option key={category}>{category}</option>)}</select></label>
+    <label>Descripción<textarea value={form.description} onChange={event => update("description", event.target.value)} placeholder="Descripción breve del producto" /></label>
+    <label>Precio general (Bs)<input type="number" min="0" value={form.price ?? ""} onChange={event => update("price", event.target.value === "" ? null : Number(event.target.value))} placeholder="Dejar vacío si se confirma por WhatsApp" /></label>
+    <label>Foto principal<input value={form.image} onChange={event => update("image", event.target.value)} placeholder="/products/imagen.jpg" /></label>
+    <label>Fotos adicionales <small>Una ruta o URL por línea</small><textarea value={form.gallery.join("\n")} onChange={event => updateGallery(event.target.value)} placeholder="/products/segunda-foto.jpg" /></label>
+    <div className="admin-options-editor"><div className="admin-field-heading"><strong>Piezas y precios</strong><button type="button" className="button button-light" onClick={addOption}><Plus size={14} /> Añadir pieza</button></div>{form.options.map((option, index) => <div className="admin-option-row" key={option.id}><input value={option.name} onChange={event => updateOption(index, { name: event.target.value })} placeholder="Ej. Mochila" /><input type="number" min="0" value={option.price ?? ""} onChange={event => updateOption(index, { price: event.target.value === "" ? null : Number(event.target.value) })} placeholder="Precio Bs" /><button type="button" className="admin-icon-action danger" onClick={() => removeOption(index)} aria-label="Eliminar pieza"><Trash2 size={14} /></button></div>)}</div>
+    <div className="admin-form-actions"><button className="button button-dark" onClick={onCancel}>Cancelar</button><button className="button button-teal" onClick={onSave}><Save size={15} /> Guardar producto</button></div>
+  </div>;
 }
