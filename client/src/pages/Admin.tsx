@@ -1,9 +1,9 @@
 import { ArrowLeft, Check, Edit3, LockKeyhole, Package, Plus, Save, Settings2, Tags, Trash2, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { startLogin } from "@/const";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { Product, ProductOption, getStoreSettings, saveCategories, saveProducts, saveStoreSettings, syncStoreSnapshot, useStoreCategories, useStoreProducts } from "@/lib/store";
+import { Product, ProductOption, getStoreSettings, loadStoreSnapshot, saveCategories, saveProducts, saveStoreSettings, syncStoreSnapshot, useStoreCategories, useStoreProducts } from "@/lib/store";
 
 type AdminSection = "products" | "categories" | "settings";
 const emptyOptions: ProductOption[] = [{ id: "mochila", name: "Mochila", price: null }, { id: "lonchera", name: "Lonchera", price: null }, { id: "estuchera", name: "Estuchera", price: null }];
@@ -26,6 +26,8 @@ export default function AdminPage() {
   const [email, setEmail] = useState(savedSettings.email);
   const [instagram, setInstagram] = useState(savedSettings.instagram);
   const [saved, setSaved] = useState(false);
+
+  useEffect(() => { if (!user) return; void loadStoreSnapshot().then(snapshot => { if (!snapshot?.products) void syncStoreSnapshot({ products, categories: categoryList, settings: getStoreSettings() }); }); }, [user]);
 
   const openNewProduct = () => { setEditingProduct(null); setCreating(true); setForm(emptyForm()); };
   const openEditProduct = (product: Product) => { setCreating(false); setEditingProduct(product); setForm({ ...product, colors: product.colors ?? [], options: product.options.map(option => ({ ...option })) }); };
