@@ -191,11 +191,11 @@ a { color: inherit; text-decoration: none; }
 .product-layout { display: grid; grid-template-columns: 1.08fr .92fr; gap: 8.5%; align-items: start; }
 .product-gallery { min-width: 0; }
 .product-main-image { height: min(655px, 60vw); min-height: 500px; overflow: hidden; background: #e4eae6; }
-.product-main-image img { width: 100%; height: 100%; object-fit: cover; }
+.product-main-image img { width: 100%; height: 100%; object-fit: contain; object-position: center; }
 .thumbnail-row { display: flex; gap: 8px; margin-top: 13px; }
 .thumbnail-row button { width: 65px; height: 65px; padding: 0; overflow: hidden; background: #e4eae6; opacity: .55; }
 .thumbnail-row button.is-selected { outline: 2px solid #20aea5; opacity: 1; }
-.thumbnail-row img { width: 100%; height: 100%; object-fit: cover; }
+.thumbnail-row img { width: 100%; height: 100%; object-fit: contain; object-position: center; }
 .product-detail { padding-top: 41px; }
 .product-detail h1 { max-width: 470px; margin: 17px 0 14px; font-size: clamp(43px, 5vw, 76px); line-height: .9; letter-spacing: -.08em; }
 .detail-price { margin: 0; color: #64716c; font-size: 16px; }
@@ -389,7 +389,7 @@ a { color: inherit; text-decoration: none; }
 .product-gallery-labubu-rosa .product-visual-stage { min-height: min(655px, 60vw); padding: 14px; overflow: hidden; border-radius: 28px; background: linear-gradient(145deg, #eef7f4 0%, #deece8 100%); }
 .product-visual-stage::before,
 .product-visual-stage::after { display: none; }
-.product-visual-stage .product-main-image { min-height: 420px; overflow: hidden; border-radius: 20px; background: #d9e5e1; box-shadow: 0 8px 22px rgba(18,23,23,.09); }
+.product-visual-stage .product-main-image { min-height: 420px; overflow: hidden; border-radius: 20px; background: #fff; box-shadow: 0 8px 22px rgba(18,23,23,.09); }
 .product-visual-stage .product-main-image img { border-radius: 20px; }
 @media (max-width: 640px) {
   .product-visual-stage,
