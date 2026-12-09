@@ -7,7 +7,7 @@ import { Product, ProductOption, getStoreSettings, saveCategories, saveProducts,
 
 type AdminSection = "products" | "categories" | "settings";
 const emptyOptions: ProductOption[] = [{ id: "mochila", name: "Mochila", price: null }, { id: "lonchera", name: "Lonchera", price: null }, { id: "estuchera", name: "Estuchera", price: null }];
-const emptyForm = (): Product => ({ id: `product-${Date.now()}`, slug: "", name: "", category: "Mochilas", collection: "NBS Collection", description: "", image: "/products/1000198435.jpg", gallery: ["/products/1000198435.jpg"], price: null, available: true, options: emptyOptions });
+const emptyForm = (): Product => ({ id: `product-${Date.now()}`, slug: "", name: "", category: "Mochilas", collection: "NBS Collection", description: "", image: "/products/1000198435.jpg", gallery: ["/products/1000198435.jpg"], colors: [], price: null, available: true, options: emptyOptions });
 const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9áéíóúñü]+/gi, "-").replace(/^-|-$/g, "");
 
 export default function AdminPage() {
@@ -28,7 +28,7 @@ export default function AdminPage() {
   const [saved, setSaved] = useState(false);
 
   const openNewProduct = () => { setEditingProduct(null); setCreating(true); setForm(emptyForm()); };
-  const openEditProduct = (product: Product) => { setCreating(false); setEditingProduct(product); setForm({ ...product, options: product.options.map(option => ({ ...option })) }); };
+  const openEditProduct = (product: Product) => { setCreating(false); setEditingProduct(product); setForm({ ...product, colors: product.colors ?? [], options: product.options.map(option => ({ ...option })) }); };
   const saveProduct = () => {
     if (!form.name.trim()) return;
     const next = { ...form, name: form.name.trim(), slug: form.slug || slugify(form.name) };
@@ -64,15 +64,18 @@ function ProductForm({ form, setForm, categoryList, onSave, onCancel }: { form: 
   const addOption = () => update("options", [...form.options, { id: `option-${Date.now()}`, name: "", price: null }]);
   const removeOption = (index: number) => update("options", form.options.filter((_, optionIndex) => optionIndex !== index));
   const updateGallery = (value: string) => { const gallery = value.split("\n").map(item => item.trim()).filter(Boolean); update("gallery", gallery.length ? gallery : [form.image]); };
-  const uploadImage = (file: File | undefined) => { if (!file) return; const reader = new FileReader(); reader.onload = () => { const image = String(reader.result); setForm({ ...form, image, gallery: [image, ...form.gallery.filter(item => item !== form.image)] }); }; reader.readAsDataURL(file); };
+  const uploadImages = (files: File[]) => { if (!files.length) return; Promise.all(files.map(file => new Promise<string>(resolve => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.readAsDataURL(file); }))).then(images => setForm({ ...form, image: images[0] ?? form.image, gallery: [...images, ...form.gallery.filter(item => !images.includes(item) && item !== form.image)] })); };
+  const addColor = (value: string) => { const color = value.trim(); if (color && !form.colors.some(item => item.toLowerCase() === color.toLowerCase())) update("colors", [...form.colors, color]); };
+  const removeColor = (color: string) => update("colors", form.colors.filter(item => item !== color));
   return <div className="admin-product-form">
     <label>Nombre del producto<input value={form.name} onChange={event => update("name", event.target.value)} placeholder="Ej. Set escolar" autoFocus /></label>
     <label>Categoría<select value={form.category} onChange={event => update("category", event.target.value)}>{categoryList.filter(category => category !== "Todos").map(category => <option key={category}>{category}</option>)}</select></label>
     <label>Descripción<textarea value={form.description} onChange={event => update("description", event.target.value)} placeholder="Descripción breve del producto" /></label>
     <label>Precio general (Bs)<input type="number" min="0" value={form.price ?? ""} onChange={event => update("price", event.target.value === "" ? null : Number(event.target.value))} placeholder="Dejar vacío si se confirma por WhatsApp" /></label>
     <label>Foto principal<input value={form.image} onChange={event => update("image", event.target.value)} placeholder="/products/imagen.jpg" /></label>
-    <label>O cargar foto desde el dispositivo<input type="file" accept="image/*" onChange={event => uploadImage(event.target.files?.[0])} /></label>
+    <label>Fotos desde la galería <small>Puedes seleccionar varias a la vez</small><input type="file" accept="image/*" multiple onChange={event => uploadImages(Array.from(event.target.files ?? []))} /></label>
     <label>Fotos adicionales <small>Una ruta o URL por línea</small><textarea value={form.gallery.join("\n")} onChange={event => updateGallery(event.target.value)} placeholder="/products/segunda-foto.jpg" /></label>
+    <div className="admin-colors-editor"><strong>Colores disponibles</strong><div className="admin-color-add"><input placeholder="Ej. Negro, rosado, azul" onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); addColor(event.currentTarget.value); event.currentTarget.value = ""; } }} /><button type="button" className="button button-light" onClick={event => { const input = event.currentTarget.previousElementSibling as HTMLInputElement | null; if (input) { addColor(input.value); input.value = ""; } }}><Plus size={14} /> Añadir color</button></div><div className="admin-color-list">{form.colors.map(color => <span key={color}>{color}<button type="button" onClick={() => removeColor(color)} aria-label={`Eliminar color ${color}`}><X size={12} /></button></span>)}</div></div>
     <div className="admin-options-editor"><div className="admin-field-heading"><strong>Piezas y precios</strong><button type="button" className="button button-light" onClick={addOption}><Plus size={14} /> Añadir pieza</button></div>{form.options.map((option, index) => <div className="admin-option-row" key={option.id}><input value={option.name} onChange={event => updateOption(index, { name: event.target.value })} placeholder="Ej. Mochila" /><input type="number" min="0" value={option.price ?? ""} onChange={event => updateOption(index, { price: event.target.value === "" ? null : Number(event.target.value) })} placeholder="Precio Bs" /><button type="button" className="admin-icon-action danger" onClick={() => removeOption(index)} aria-label="Eliminar pieza"><Trash2 size={14} /></button></div>)}</div>
     <div className="admin-form-actions"><button className="button button-dark" onClick={onCancel}>Cancelar</button><button className="button button-teal" onClick={onSave}><Save size={15} /> Guardar producto</button></div>
   </div>;

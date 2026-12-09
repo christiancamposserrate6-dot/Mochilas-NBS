@@ -17,6 +17,7 @@ export type Product = {
   description: string;
   image: string;
   gallery: string[];
+  colors: string[];
   badge?: string;
   featured?: boolean;
   price: number | null;
@@ -37,8 +38,8 @@ const setOptions: ProductOption[] = [
 ];
 
 export const products: Product[] = [
-  { id: "layu-set", slug: "set-layu-escolar", name: "Set LaYu escolar", category: "Sets escolares", collection: "NBS Collection", description: "Set escolar LaYu con mochila, mochila con ruedas, loncheras y estuches a juego.", image: "/products/1000198435.jpg", gallery: ["/products/1000198435.jpg"], badge: "Nuevo", featured: true, price: null, available: true, options: setOptions },
-  { id: "nbs-lavanda-set", slug: "set-nbs-collection-lavanda", name: "Set NBS Collection Lavanda", category: "Mochilas", collection: "NBS Collection", description: "Set NBS Collection en lavanda con mochila, bolso y accesorios coordinados.", image: "/products/1000198256.jpg", gallery: ["/products/1000198256.jpg"], badge: "NBS Collection", featured: true, price: null, available: true, options: setOptions },
+  { id: "layu-set", slug: "set-layu-escolar", name: "Set LaYu escolar", category: "Sets escolares", collection: "NBS Collection", description: "Set escolar LaYu con mochila, mochila con ruedas, loncheras y estuches a juego.", image: "/products/1000198435.jpg", gallery: ["/products/1000198435.jpg"], colors: [], badge: "Nuevo", featured: true, price: null, available: true, options: setOptions },
+  { id: "nbs-lavanda-set", slug: "set-nbs-collection-lavanda", name: "Set NBS Collection Lavanda", category: "Mochilas", collection: "NBS Collection", description: "Set NBS Collection en lavanda con mochila, bolso y accesorios coordinados.", image: "/products/1000198256.jpg", gallery: ["/products/1000198256.jpg"], colors: ["Lavanda"], badge: "NBS Collection", featured: true, price: null, available: true, options: setOptions },
 ];
 
 export const categories: string[] = ["Todos", "Mochilas", "Infantil", "Con ruedas", "Loncheras", "Sets escolares"];
@@ -48,7 +49,7 @@ function readStored<T>(key: string, fallback: T): T {
   try { const value = window.localStorage.getItem(key); return value ? JSON.parse(value) as T : fallback; } catch { return fallback; }
 }
 function notifyStoreChange() { window.dispatchEvent(new CustomEvent(UPDATE_EVENT)); }
-export function getProducts() { return readStored<Product[]>(PRODUCTS_KEY, products); }
+export function getProducts() { return readStored<Product[]>(PRODUCTS_KEY, products).map(product => ({ ...product, colors: product.colors ?? [], gallery: product.gallery?.length ? product.gallery : [product.image], options: product.options ?? [] })); }
 export function saveProducts(value: Product[]) { localStorage.setItem(PRODUCTS_KEY, JSON.stringify(value)); notifyStoreChange(); }
 export function getCategories() { return readStored<string[]>(CATEGORIES_KEY, categories); }
 export function saveCategories(value: string[]) { localStorage.setItem(CATEGORIES_KEY, JSON.stringify(value)); notifyStoreChange(); }
