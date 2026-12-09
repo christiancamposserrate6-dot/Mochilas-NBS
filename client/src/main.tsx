@@ -9,7 +9,25 @@ import { startLogin } from "./const";
 import "./index.css";
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => undefined));
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (refreshing) return;
+    refreshing = true;
+    window.location.reload();
+  });
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").then(registration => {
+      registration.update();
+      const activateWaitingWorker = () => registration.waiting?.postMessage({ type: "SKIP_WAITING" });
+      activateWaitingWorker();
+      registration.addEventListener("updatefound", () => {
+        const worker = registration.installing;
+        worker?.addEventListener("statechange", () => {
+          if (worker.state === "installed" && navigator.serviceWorker.controller) activateWaitingWorker();
+        });
+      });
+    }).catch(() => undefined);
+  });
 }
 
 const queryClient = new QueryClient();
