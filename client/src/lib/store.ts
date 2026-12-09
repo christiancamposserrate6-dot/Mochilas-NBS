@@ -49,6 +49,9 @@ function readStored<T>(key: string, fallback: T): T {
   try { const value = window.localStorage.getItem(key); return value ? JSON.parse(value) as T : fallback; } catch { return fallback; }
 }
 function notifyStoreChange() { window.dispatchEvent(new CustomEvent(UPDATE_EVENT)); }
+type StoreSnapshot = { products: Product[] | null; categories: string[] | null; settings: StoreSettings | null };
+async function fetchStoreSnapshot(): Promise<StoreSnapshot | null> { try { const response = await fetch("/api/store/catalog", { credentials: "include" }); return response.ok ? await response.json() as StoreSnapshot : null; } catch { return null; } }
+export async function syncStoreSnapshot(snapshot: { products: Product[]; categories: string[]; settings: StoreSettings }) { try { await fetch("/api/store/catalog", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(snapshot) }); } catch { /* localStorage remains available as an offline fallback */ } }
 export function getProducts() { return readStored<Product[]>(PRODUCTS_KEY, products).map(product => ({ ...product, colors: product.colors ?? [], gallery: product.gallery?.length ? product.gallery : [product.image], options: product.options ?? [] })); }
 export function saveProducts(value: Product[]) { localStorage.setItem(PRODUCTS_KEY, JSON.stringify(value)); notifyStoreChange(); }
 export function getCategories() { return readStored<string[]>(CATEGORIES_KEY, categories); }
@@ -57,17 +60,17 @@ export function getStoreSettings(): StoreSettings { return readStored<StoreSetti
 export function saveStoreSettings(value: StoreSettings) { localStorage.setItem("nbs-admin-settings", JSON.stringify(value)); notifyStoreChange(); }
 export function useStoreProducts() {
   const [value, setValue] = useState<Product[]>(getProducts);
-  useEffect(() => { const refresh = () => setValue(getProducts()); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
+  useEffect(() => { const refresh = () => setValue(getProducts()); void fetchStoreSnapshot().then(snapshot => { if (snapshot?.products) setValue(snapshot.products.map(product => ({ ...product, colors: product.colors ?? [], gallery: product.gallery?.length ? product.gallery : [product.image], options: product.options ?? [] }))); }); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
   return value;
 }
 export function useStoreCategories() {
   const [value, setValue] = useState<string[]>(getCategories);
-  useEffect(() => { const refresh = () => setValue(getCategories()); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
+  useEffect(() => { const refresh = () => setValue(getCategories()); void fetchStoreSnapshot().then(snapshot => { if (snapshot?.categories) setValue(snapshot.categories); }); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
   return value;
 }
 export function useStoreSettings() {
   const [value, setValue] = useState<StoreSettings>(getStoreSettings);
-  useEffect(() => { const refresh = () => setValue(getStoreSettings()); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
+  useEffect(() => { const refresh = () => setValue(getStoreSettings()); void fetchStoreSnapshot().then(snapshot => { if (snapshot?.settings) setValue(snapshot.settings); }); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
   return value;
 }
 

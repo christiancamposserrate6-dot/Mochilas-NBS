@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertUser, storeData, users } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -86,6 +86,20 @@ export async function getUserByOpenId(openId: string) {
   const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
 
   return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getStoreSnapshot<T = unknown>(): Promise<T | null> {
+  const db = await getDb();
+  if (!db) return null;
+  const rows = await db.select().from(storeData).where(eq(storeData.id, 1)).limit(1);
+  if (!rows[0]) return null;
+  try { return JSON.parse(rows[0].payload) as T; } catch { return null; }
+}
+
+export async function saveStoreSnapshot(payload: unknown): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.insert(storeData).values({ id: 1, payload: JSON.stringify(payload) }).onDuplicateKeyUpdate({ set: { payload: JSON.stringify(payload) } });
 }
 
 // TODO: add feature queries here as your schema grows.

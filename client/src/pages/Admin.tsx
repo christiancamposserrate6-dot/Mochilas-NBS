@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { startLogin } from "@/const";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { Product, ProductOption, getStoreSettings, saveCategories, saveProducts, saveStoreSettings, useStoreCategories, useStoreProducts } from "@/lib/store";
+import { Product, ProductOption, getStoreSettings, saveCategories, saveProducts, saveStoreSettings, syncStoreSnapshot, useStoreCategories, useStoreProducts } from "@/lib/store";
 
 type AdminSection = "products" | "categories" | "settings";
 const emptyOptions: ProductOption[] = [{ id: "mochila", name: "Mochila", price: null }, { id: "lonchera", name: "Lonchera", price: null }, { id: "estuchera", name: "Estuchera", price: null }];
@@ -32,16 +32,18 @@ export default function AdminPage() {
   const saveProduct = () => {
     if (!form.name.trim()) return;
     const next = { ...form, name: form.name.trim(), slug: form.slug || slugify(form.name) };
-    saveProducts(editingProduct ? products.map(product => product.id === next.id ? next : product) : [...products, next]);
+    const nextProducts = editingProduct ? products.map(product => product.id === next.id ? next : product) : [...products, next];
+    saveProducts(nextProducts);
+    void syncStoreSnapshot({ products: nextProducts, categories: categoryList, settings: getStoreSettings() });
     setEditingProduct(null);
     setCreating(false);
     setForm(emptyForm());
   };
   const deleteProduct = (id: string) => { if (window.confirm("¿Eliminar este producto del catálogo?")) saveProducts(products.filter(product => product.id !== id)); };
-  const saveCategory = () => { const value = newCategory.trim(); if (!value || value === "Todos") return; if (editingCategory) { if (categoryList.some(item => item !== editingCategory && item.toLowerCase() === value.toLowerCase())) return; saveCategories(categoryList.map(item => item === editingCategory ? value : item)); saveProducts(products.map(product => product.category === editingCategory ? { ...product, category: value } : product)); } else { if (categoryList.some(item => item.toLowerCase() === value.toLowerCase())) return; saveCategories([...categoryList, value]); } setNewCategory(""); setEditingCategory(null); };
+  const saveCategory = () => { const value = newCategory.trim(); if (!value || value === "Todos") return; let nextCategories = categoryList; let nextProducts = products; if (editingCategory) { if (categoryList.some(item => item !== editingCategory && item.toLowerCase() === value.toLowerCase())) return; nextCategories = categoryList.map(item => item === editingCategory ? value : item); nextProducts = products.map(product => product.category === editingCategory ? { ...product, category: value } : product); saveCategories(nextCategories); saveProducts(nextProducts); } else { if (categoryList.some(item => item.toLowerCase() === value.toLowerCase())) return; nextCategories = [...categoryList, value]; saveCategories(nextCategories); } void syncStoreSnapshot({ products: nextProducts, categories: nextCategories, settings: getStoreSettings() }); setNewCategory(""); setEditingCategory(null); };
   const editCategory = (category: string) => { setEditingCategory(category); setNewCategory(category); };
   const deleteCategory = (category: string) => { if (category === "Todos") return; if (window.confirm(`¿Eliminar la categoría ${category}?`)) saveCategories(categoryList.filter(item => item !== category)); };
-  const saveSettings = () => { saveStoreSettings({ businessName, whatsapp, email, instagram }); setSaved(true); window.setTimeout(() => setSaved(false), 2200); };
+  const saveSettings = () => { const settings = { businessName, whatsapp, email, instagram }; saveStoreSettings(settings); void syncStoreSnapshot({ products, categories: categoryList, settings }); setSaved(true); window.setTimeout(() => setSaved(false), 2200); };
 
   return <main className="admin-page">
     <div className="admin-topbar"><Link href="/" className="admin-back"><ArrowLeft size={16} /> Volver a la tienda</Link><span className="admin-mark">NBS<span>.</span> / ADMIN</span></div>

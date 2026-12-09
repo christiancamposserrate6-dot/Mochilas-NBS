@@ -5,7 +5,9 @@ import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { publicPlatformScript } from "./publicConfig";
 import { appRouter } from "../routers";
+import { getStoreSnapshot, saveStoreSnapshot } from "../db";
 import { createContext } from "./context";
+import { sdk } from "./sdk";
 import { serveStatic, setupVite } from "./vite";
 
 async function startServer() {
@@ -17,6 +19,28 @@ async function startServer() {
   app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
   app.get("/api/platform/config.js", (_req, res) => {
     res.set("Cache-Control", "no-store").type("application/javascript").send(publicPlatformScript());
+  });
+  app.get("/api/store/catalog", async (_req, res) => {
+    try {
+      const snapshot = await getStoreSnapshot();
+      res.json(snapshot ?? { products: null, categories: null, settings: null });
+    } catch (error) {
+      console.error("[Store] Failed to read catalog:", error);
+      res.status(503).json({ products: null, categories: null, settings: null });
+    }
+  });
+  app.post("/api/store/catalog", async (req, res) => {
+    try {
+      const user = await sdk.authenticateRequest(req);
+      if (!user || user.role !== "admin") return res.status(403).json({ error: "Admin access required" });
+      const { products, categories, settings } = req.body ?? {};
+      if (!Array.isArray(products) || !Array.isArray(categories) || !settings || typeof settings !== "object") return res.status(400).json({ error: "Invalid catalog payload" });
+      await saveStoreSnapshot({ products, categories, settings });
+      res.json({ ok: true });
+    } catch (error) {
+      console.error("[Store] Failed to save catalog:", error);
+      res.status(503).json({ error: "Catalog storage unavailable" });
+    }
   });
   registerOAuthRoutes(app);
   // tRPC API
