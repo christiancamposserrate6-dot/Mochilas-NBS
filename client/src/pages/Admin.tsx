@@ -74,39 +74,64 @@ async function generateCatalogPdf(products: Product[], settings: StoreSettings) 
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const pageWidth = 595.28;
   const pageHeight = 841.89;
-  const margin = 42;
+  const margin = 38;
   const teal = rgb(0.125, 0.682, 0.647);
   const ink = rgb(0.09, 0.13, 0.12);
   const muted = rgb(0.39, 0.45, 0.43);
+  const pale = rgb(0.93, 0.97, 0.95);
   const wrap = (text: string, maxChars: number) => { const words = text.split(/\s+/); const lines: string[] = []; let line = ""; for (const word of words) { if ((line + " " + word).trim().length > maxChars) { if (line) lines.push(line); line = word; } else line = `${line} ${word}`.trim(); } if (line) lines.push(line); return lines; };
+  const embedImage = async (source: string) => { const response = await fetch(source); if (!response.ok) throw new Error("No se pudo cargar la imagen"); const bytes = await response.arrayBuffer(); try { return await pdf.embedJpg(bytes); } catch { return await pdf.embedPng(bytes); } };
   const availableProducts = products.filter(product => product.available);
+
+  // Carátula editorial con el logo de la PWA y la identidad de la tienda.
+  const cover = pdf.addPage([pageWidth, pageHeight]);
+  cover.drawRectangle({ x: 0, y: 0, width: pageWidth, height: pageHeight, color: ink });
+  cover.drawRectangle({ x: 0, y: pageHeight - 210, width: pageWidth, height: 210, color: teal });
+  try { const logo = await embedImage("/icons/icon-512.png"); cover.drawImage(logo, { x: pageWidth / 2 - 68, y: pageHeight - 330, width: 136, height: 136 }); } catch { cover.drawCircle({ x: pageWidth / 2, y: pageHeight - 260, size: 68, color: pale }); }
+  cover.drawText(settings.businessName, { x: margin, y: 285, size: 34, font: bold, color: rgb(1, 1, 1), maxWidth: pageWidth - margin * 2, wordBreaks: [" "] });
+  cover.drawText("CATÁLOGO DE PRODUCTOS", { x: margin, y: 250, size: 11, font: bold, color: teal });
+  cover.drawText("Diseños que van contigo.", { x: margin, y: 190, size: 19, font: regular, color: rgb(0.86, 0.92, 0.89) });
+  cover.drawText("Una selección de productos disponibles en el catálogo actual.", { x: margin, y: 160, size: 10, font: regular, color: muted, maxWidth: pageWidth - margin * 2 });
+  cover.drawLine({ start: { x: margin, y: 105 }, end: { x: pageWidth - margin, y: 105 }, thickness: 1, color: rgb(0.25, 0.33, 0.31) });
+  cover.drawText("Mochilas NBS", { x: margin, y: 82, size: 9, font: bold, color: rgb(0.7, 0.78, 0.75) });
+  cover.drawText(new Date().toLocaleDateString("es-BO"), { x: pageWidth - margin - 90, y: 82, size: 9, font: regular, color: muted });
+
   for (const product of availableProducts) {
     const page = pdf.addPage([pageWidth, pageHeight]);
-    let y = pageHeight - margin;
-    page.drawText(settings.businessName, { x: margin, y, size: 22, font: bold, color: ink });
-    page.drawText("CATÁLOGO DE PRODUCTOS", { x: margin, y: y - 18, size: 8, font: bold, color: teal });
-    page.drawLine({ start: { x: margin, y: y - 29 }, end: { x: pageWidth - margin, y: y - 29 }, thickness: 1.5, color: teal });
-    y -= 65;
-    try {
-      const response = await fetch(product.image);
-      const bytes = await response.arrayBuffer();
-      const image = /\.jpe?g($|\?)/i.test(product.image) ? await pdf.embedJpg(bytes) : await pdf.embedPng(bytes);
-      const scale = Math.min(220 / image.width, 220 / image.height);
-      page.drawImage(image, { x: margin, y: y - 220, width: image.width * scale, height: image.height * scale });
-    } catch { page.drawRectangle({ x: margin, y: y - 220, width: 220, height: 220, color: rgb(0.94, 0.97, 0.96) }); }
-    const textX = margin + 250;
-    page.drawText(product.category, { x: textX, y, size: 9, font: bold, color: teal });
-    page.drawText(product.name, { x: textX, y: y - 26, size: 22, font: bold, color: ink, maxWidth: pageWidth - textX - margin });
-    let textY = y - 54;
-    for (const line of wrap(product.description || "", 38)) { page.drawText(line, { x: textX, y: textY, size: 10, font: regular, color: muted }); textY -= 15; }
-    if (product.colors?.length) { textY -= 13; page.drawText(`Colores: ${product.colors.join(", ")}`, { x: textX, y: textY, size: 10, font: regular, color: ink, maxWidth: pageWidth - textX - margin }); textY -= 19; }
-    textY -= 9;
-    page.drawText("PIEZAS Y PRECIOS", { x: textX, y: textY, size: 8, font: bold, color: teal });
-    textY -= 19;
+    page.drawRectangle({ x: 0, y: 0, width: pageWidth, height: pageHeight, color: rgb(0.985, 0.99, 0.985) });
+    page.drawText(settings.businessName, { x: margin, y: pageHeight - 36, size: 12, font: bold, color: ink });
+    page.drawText("CATÁLOGO NBS", { x: pageWidth - margin - 82, y: pageHeight - 36, size: 8, font: bold, color: teal });
+    page.drawLine({ start: { x: margin, y: pageHeight - 49 }, end: { x: pageWidth - margin, y: pageHeight - 49 }, thickness: 1.2, color: teal });
+    page.drawText(product.category.toUpperCase(), { x: margin, y: pageHeight - 82, size: 8, font: bold, color: teal });
+    page.drawText(product.name, { x: margin, y: pageHeight - 112, size: 25, font: bold, color: ink, maxWidth: pageWidth - margin * 2 });
+    let infoY = pageHeight - 138;
+    for (const line of wrap(product.description || "", 92)) { page.drawText(line, { x: margin, y: infoY, size: 9.5, font: regular, color: muted }); infoY -= 13; }
+    if (product.colors?.length) { infoY -= 6; page.drawText(`Colores disponibles: ${product.colors.join(", ")}`, { x: margin, y: infoY, size: 9, font: regular, color: ink, maxWidth: pageWidth - margin * 2 }); infoY -= 15; }
+
+    const gallery = Array.from(new Set([product.image, ...(product.gallery ?? [])].filter(Boolean)));
+    const columns = gallery.length === 1 ? 1 : 2;
+    const imageTop = infoY - 13;
+    const imageBottom = 245;
+    const rows = Math.ceil(gallery.length / columns);
+    const gap = 9;
+    const boxWidth = columns === 1 ? pageWidth - margin * 2 : (pageWidth - margin * 2 - gap) / 2;
+    const boxHeight = Math.max(66, Math.min(178, (imageTop - imageBottom - gap * (rows - 1)) / rows));
+    for (let index = 0; index < gallery.length; index += 1) {
+      const column = index % columns;
+      const row = Math.floor(index / columns);
+      const boxX = margin + column * (boxWidth + gap);
+      const boxY = imageTop - boxHeight - row * (boxHeight + gap);
+      page.drawRectangle({ x: boxX, y: boxY, width: boxWidth, height: boxHeight, color: pale, borderColor: rgb(0.85, 0.9, 0.87), borderWidth: 0.6 });
+      try { const image = await embedImage(gallery[index]); const scale = Math.min((boxWidth - 12) / image.width, (boxHeight - 12) / image.height); page.drawImage(image, { x: boxX + (boxWidth - image.width * scale) / 2, y: boxY + (boxHeight - image.height * scale) / 2, width: image.width * scale, height: image.height * scale }); } catch { page.drawText("Imagen no disponible", { x: boxX + 12, y: boxY + boxHeight / 2, size: 8, font: regular, color: muted }); }
+    }
+
+    let detailY = 218;
+    page.drawText("PIEZAS Y PRECIOS", { x: margin, y: detailY, size: 8, font: bold, color: teal });
+    detailY -= 18;
     const options = product.options?.filter(option => option.name.trim()) ?? [];
-    if (options.length) for (const option of options) { page.drawText(option.name, { x: textX, y: textY, size: 11, font: regular, color: ink }); page.drawText(formatPrice(option.price), { x: textX + 120, y: textY, size: 11, font: bold, color: ink }); textY -= 18; }
-    else { page.drawText(formatPrice(product.price), { x: textX, y: textY, size: 13, font: bold, color: ink }); }
-    page.drawText(settings.whatsapp || settings.email || "Precios y disponibilidad por confirmar", { x: margin, y: 30, size: 8, font: regular, color: muted });
+    if (options.length) { const cellWidth = (pageWidth - margin * 2 - 10) / Math.min(options.length, 3); options.forEach((option, index) => { const cellX = margin + (index % 3) * (cellWidth + 5); page.drawRectangle({ x: cellX, y: detailY - 28, width: cellWidth, height: 28, color: pale }); page.drawText(option.name, { x: cellX + 8, y: detailY - 11, size: 9, font: regular, color: ink, maxWidth: cellWidth - 16 }); page.drawText(formatPrice(option.price), { x: cellX + 8, y: detailY - 23, size: 8, font: bold, color: ink }); }); } else page.drawText(formatPrice(product.price), { x: margin, y: detailY - 14, size: 13, font: bold, color: ink });
+    page.drawText(settings.whatsapp || settings.email || "Precios y disponibilidad por confirmar", { x: margin, y: 28, size: 8, font: regular, color: muted });
+    page.drawText(String(pdf.getPageCount()), { x: pageWidth - margin - 8, y: 28, size: 8, font: regular, color: muted });
   }
   if (!availableProducts.length) { const page = pdf.addPage([pageWidth, pageHeight]); page.drawText("No hay productos disponibles.", { x: margin, y: pageHeight - margin, size: 14, font: regular, color: ink }); }
   const bytes = await pdf.save();
