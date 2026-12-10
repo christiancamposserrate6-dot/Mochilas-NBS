@@ -322,6 +322,19 @@ class SDKServer {
       lastSignedIn: signedInAt,
     });
 
+    // Además del propietario, los correos autorizados en la configuración del
+    // catálogo pueden administrar la tienda. Se consulta el snapshot compartido
+    // en cada autenticación para que el cambio tenga efecto sin reiniciar sesión.
+    if (user.role !== "admin" && user.email) {
+      const snapshot = await db.getStoreSnapshot<{ settings?: { adminEmails?: unknown } }>();
+      const adminEmails = Array.isArray(snapshot?.settings?.adminEmails)
+        ? snapshot.settings.adminEmails.filter((email): email is string => typeof email === "string").map(email => email.trim().toLowerCase())
+        : [];
+      if (adminEmails.includes(user.email.trim().toLowerCase())) {
+        return { ...user, role: "admin" };
+      }
+    }
+
     return user;
   }
 }
