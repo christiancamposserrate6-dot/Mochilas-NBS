@@ -60,17 +60,17 @@ export function getStoreSettings(): StoreSettings { const value = readStored<Par
 export function saveStoreSettings(value: StoreSettings) { localStorage.setItem("nbs-admin-settings", JSON.stringify(value)); notifyStoreChange(); }
 export function useStoreProducts() {
   const [value, setValue] = useState<Product[]>(getProducts);
-  useEffect(() => { const refresh = () => setValue(getProducts()); void loadStoreSnapshot().then(snapshot => { if (snapshot?.products) setValue(snapshot.products.map(product => ({ ...product, colors: product.colors ?? [], gallery: product.gallery?.length ? product.gallery : [product.image], options: product.options ?? [] }))); }); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
+  useEffect(() => { const refresh = () => setValue(getProducts()); const refreshFromServer = () => void loadStoreSnapshot().then(snapshot => { if (snapshot?.products) setValue(snapshot.products.map(product => ({ ...product, colors: product.colors ?? [], gallery: product.gallery?.length ? product.gallery : [product.image], options: product.options ?? [] }))); }); refreshFromServer(); const interval = window.setInterval(refreshFromServer, 30000); window.addEventListener("focus", refreshFromServer); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.clearInterval(interval); window.removeEventListener("focus", refreshFromServer); window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
   return value;
 }
 export function useStoreCategories() {
   const [value, setValue] = useState<string[]>(getCategories);
-  useEffect(() => { const refresh = () => setValue(getCategories()); void loadStoreSnapshot().then(snapshot => { if (snapshot?.categories) setValue(snapshot.categories); }); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
+  useEffect(() => { const refresh = () => setValue(getCategories()); const refreshFromServer = () => void loadStoreSnapshot().then(snapshot => { if (snapshot?.categories) setValue(snapshot.categories); }); refreshFromServer(); const interval = window.setInterval(refreshFromServer, 30000); window.addEventListener("focus", refreshFromServer); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.clearInterval(interval); window.removeEventListener("focus", refreshFromServer); window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
   return value;
 }
 export function useStoreSettings() {
   const [value, setValue] = useState<StoreSettings>(getStoreSettings);
-  useEffect(() => { const refresh = () => setValue(getStoreSettings()); void loadStoreSnapshot().then(snapshot => { if (snapshot?.settings) setValue(snapshot.settings); }); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
+  useEffect(() => { const refresh = () => setValue(getStoreSettings()); const refreshFromServer = () => void loadStoreSnapshot().then(snapshot => { if (snapshot?.settings) setValue({ ...STORE_CONFIG, ...snapshot.settings, adminEmails: snapshot.settings.adminEmails ?? STORE_CONFIG.adminEmails }); }); refreshFromServer(); const interval = window.setInterval(refreshFromServer, 30000); window.addEventListener("focus", refreshFromServer); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.clearInterval(interval); window.removeEventListener("focus", refreshFromServer); window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
   return value;
 }
 

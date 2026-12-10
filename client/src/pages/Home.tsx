@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown, Search, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, ChevronDown, Search, Share2, SlidersHorizontal } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "wouter";
 import CartDrawer, { CartItem } from "@/components/store/CartDrawer";
@@ -15,6 +15,13 @@ export default function Home() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
+  const shareCatalog = async () => {
+    const shareData = { title: "Catálogo Mochilas NBS", text: "Mira el catálogo de Mochilas NBS", url: window.location.origin };
+    try {
+      if (navigator.share) await navigator.share(shareData);
+      else { await navigator.clipboard.writeText(window.location.origin); window.alert("Enlace del catálogo copiado."); }
+    } catch { /* el usuario cerró el diálogo de compartir */ }
+  };
 
   const visibleProducts = useMemo(() => {
     const result = products.filter(product =>
@@ -49,7 +56,7 @@ export default function Home() {
           <span className="eyebrow">Mochilas NBS</span>
           <h1>Tu próxima<br /><em>mochila</em> está aquí.</h1>
           <p>Modelos para el colegio, el día a día y cada aventura.</p>
-          <a href="#catalogo" className="button button-dark">Ver catálogo <ArrowRight size={16} /></a>
+          <div className="hero-actions"><a href="#catalogo" className="button button-dark">Ver catálogo <ArrowRight size={16} /></a><button className="button button-light" onClick={shareCatalog}><Share2 size={16} /> Compartir catálogo</button></div>
         </div>
         <div className="simple-hero-image"><img src="/products/1000198435.jpg" alt="Set LaYu escolar NBS" /><span>DISEÑOS QUE VAN CONTIGO</span></div>
       </section>
