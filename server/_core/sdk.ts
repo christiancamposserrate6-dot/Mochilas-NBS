@@ -322,6 +322,21 @@ class SDKServer {
       lastSignedIn: signedInAt,
     });
 
+    // Las cuentas creadas antes de guardar el correo pueden tener `email` nulo
+    // en la base de datos. Recuperamos la identidad OAuth una vez para poder
+    // aplicar correctamente la lista de administradores autorizados.
+    if (!user.email) {
+      try {
+        const userInfo = await this.getUserInfoWithJwt(sessionToken ?? "");
+        if (userInfo.email) {
+          await db.upsertUser({ openId: user.openId, email: userInfo.email });
+          user = await db.getUserByOpenId(user.openId) ?? { ...user, email: userInfo.email };
+        }
+      } catch (error) {
+        console.warn("[Auth] Could not refresh user email:", error);
+      }
+    }
+
     // Además del propietario, los correos autorizados en la configuración del
     // catálogo pueden administrar la tienda. Se consulta el snapshot compartido
     // en cada autenticación para que el cambio tenga efecto sin reiniciar sesión.
