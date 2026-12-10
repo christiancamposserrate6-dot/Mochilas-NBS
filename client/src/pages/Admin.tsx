@@ -1,6 +1,7 @@
 import { ArrowLeft, Check, Edit3, FileText, LockKeyhole, Package, Plus, Save, Settings2, Tags, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
+import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { startLogin } from "@/const";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Product, ProductOption, StoreSettings, formatPrice, getStoreSettings, loadStoreSnapshot, saveCategories, saveProducts, saveStoreSettings, syncStoreSnapshot, useStoreCategories, useStoreProducts } from "@/lib/store";
@@ -28,6 +29,7 @@ export default function AdminPage() {
   const [adminEmails, setAdminEmails] = useState(savedSettings.adminEmails);
   const [newAdminEmail, setNewAdminEmail] = useState("");
   const [saved, setSaved] = useState(false);
+  const [generatingPdf, setGeneratingPdf] = useState(false);
 
   useEffect(() => { if (!user) return; void loadStoreSnapshot().then(snapshot => { if (!snapshot?.products) void syncStoreSnapshot({ products, categories: categoryList, settings: getStoreSettings() }); }); }, [user]);
 
@@ -58,7 +60,7 @@ export default function AdminPage() {
       {loading ? <div className="admin-card"><p>Verificando acceso...</p></div> : !user ? <div className="admin-card"><span className="admin-lock"><LockKeyhole size={19} /></span><div><strong>Acceso privado</strong><p>Inicia sesión para entrar al área administrativa de Mochilas NBS.</p><button className="button button-dark" onClick={() => startLogin()}>Iniciar sesión</button></div></div> : user.role === "admin" ? <div className="admin-card admin-welcome"><span className="admin-lock"><LockKeyhole size={19} /></span><div><strong>Hola, {user.name || "administrador"}</strong><p>Administra aquí el contenido de tu tienda NBS.</p><button className="button button-light" onClick={async () => { await logout(); startLogin(); }}>Cambiar de correo</button></div></div> : <div className="admin-card"><span className="admin-lock"><LockKeyhole size={19} /></span><div><strong>Acceso no autorizado</strong><p>La cuenta <strong>{user.email || "actual"}</strong> no está registrada como administradora.</p><button className="button button-dark" onClick={async () => { await logout(); startLogin(); }}>Cambiar de correo</button></div></div>}
       {user && user.role === "admin" && <><div className="admin-modules" role="tablist" aria-label="Secciones administrativas"><button className={activeSection === "products" ? "is-active" : ""} onClick={() => setActiveSection("products")}><Package size={18} /><span>Productos</span></button><button className={activeSection === "categories" ? "is-active" : ""} onClick={() => setActiveSection("categories")}><Tags size={18} /><span>Categorías</span></button><button className={activeSection === "settings" ? "is-active" : ""} onClick={() => setActiveSection("settings")}><Settings2 size={18} /><span>Configuración</span></button></div>
       <section className="admin-section-panel">
-        {activeSection === "products" && <><div className="admin-section-heading"><div><span className="eyebrow">Catálogo</span><h2>{editingProduct || creating ? (editingProduct ? "Editar producto" : "Nuevo producto") : "Productos"}</h2></div>{!editingProduct && !creating && <div className="admin-heading-actions"><button className="button button-light" onClick={() => generateCatalogPdf(products, getStoreSettings())}><FileText size={15} /> Generar catálogo PDF</button><button className="button button-teal" onClick={openNewProduct}><Plus size={15} /> Nuevo producto</button></div>}</div>{editingProduct || creating ? <ProductForm form={form} setForm={setForm} categoryList={categoryList} onSave={saveProduct} onCancel={() => { setEditingProduct(null); setCreating(false); setForm(emptyForm()); }} /> : <div className="admin-product-list">{products.map(product => <div className="admin-product-row" key={product.id}><img src={product.image} alt={product.name} /><div><strong>{product.name}</strong><span>{product.category} · {product.collection}</span></div><button className="admin-icon-action" onClick={() => openEditProduct(product)} aria-label={`Editar ${product.name}`}><Edit3 size={15} /></button><button className="admin-icon-action danger" onClick={() => deleteProduct(product.id)} aria-label={`Eliminar ${product.name}`}><Trash2 size={15} /></button><Link href={`/producto/${product.slug}`}>Ver ficha</Link></div>)}</div>}</>}
+        {activeSection === "products" && <><div className="admin-section-heading"><div><span className="eyebrow">Catálogo</span><h2>{editingProduct || creating ? (editingProduct ? "Editar producto" : "Nuevo producto") : "Productos"}</h2></div>{!editingProduct && !creating && <div className="admin-heading-actions"><button className="button button-light" disabled={generatingPdf} onClick={async () => { setGeneratingPdf(true); try { await generateCatalogPdf(products, getStoreSettings()); } catch { window.alert("No se pudo generar el PDF. Revisa tu conexión e inténtalo nuevamente."); } finally { setGeneratingPdf(false); } }}><FileText size={15} /> {generatingPdf ? "Generando PDF…" : "Generar catálogo PDF"}</button><button className="button button-teal" onClick={openNewProduct}><Plus size={15} /> Nuevo producto</button></div>}</div>{editingProduct || creating ? <ProductForm form={form} setForm={setForm} categoryList={categoryList} onSave={saveProduct} onCancel={() => { setEditingProduct(null); setCreating(false); setForm(emptyForm()); }} /> : <div className="admin-product-list">{products.map(product => <div className="admin-product-row" key={product.id}><img src={product.image} alt={product.name} /><div><strong>{product.name}</strong><span>{product.category} · {product.collection}</span></div><button className="admin-icon-action" onClick={() => openEditProduct(product)} aria-label={`Editar ${product.name}`}><Edit3 size={15} /></button><button className="admin-icon-action danger" onClick={() => deleteProduct(product.id)} aria-label={`Eliminar ${product.name}`}><Trash2 size={15} /></button><Link href={`/producto/${product.slug}`}>Ver ficha</Link></div>)}</div>}</>}
         {activeSection === "categories" && <><div className="admin-section-heading"><div><span className="eyebrow">Organización</span><h2>Categorías</h2></div></div><div className="admin-category-list">{categoryList.map(category => <span key={category}>{category}{category !== "Todos" && <><button onClick={() => editCategory(category)} aria-label={`Editar ${category}`}><Edit3 size={12} /></button><button onClick={() => deleteCategory(category)} aria-label={`Eliminar ${category}`}><X size={12} /></button></>}</span>)}</div><div className="admin-add-row"><input value={newCategory} onChange={event => setNewCategory(event.target.value)} placeholder={editingCategory ? "Editar categoría" : "Nueva categoría"} onKeyDown={event => { if (event.key === "Enter") saveCategory(); }} /><button className="button button-dark" onClick={saveCategory}><>{editingCategory ? <Save size={15} /> : <Plus size={15} />}</> {editingCategory ? "Guardar" : "Agregar"}</button>{editingCategory && <button className="button button-light" onClick={() => { setEditingCategory(null); setNewCategory(""); }}><X size={15} /> Cancelar</button>}</div></>}
         {activeSection === "settings" && <><div className="admin-section-heading"><div><span className="eyebrow">Tienda</span><h2>Configuración</h2></div></div><div className="admin-form"><label>Nombre del negocio<input value={businessName} onChange={event => setBusinessName(event.target.value)} /></label><label>WhatsApp del negocio<input value={whatsapp} onChange={event => setWhatsapp(event.target.value)} placeholder="Ej. 59170000000" /></label><label>Correo de contacto<input type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="ventas@tutienda.com" /></label><label>Instagram<input value={instagram} onChange={event => setInstagram(event.target.value)} placeholder="@tu_cuenta" /></label><div className="admin-email-editor"><strong>Administradores adicionales</strong><p>Los usuarios que inicien sesión con estos correos podrán administrar la tienda.</p><div className="admin-add-row"><input type="email" value={newAdminEmail} onChange={event => setNewAdminEmail(event.target.value)} onKeyDown={event => { if (event.key === "Enter") addAdminEmail(); }} placeholder="admin@ejemplo.com" /><button className="button button-light" onClick={addAdminEmail}><Plus size={15} /> Añadir</button></div><div className="admin-color-list">{adminEmails.map(emailAddress => <span key={emailAddress}>{emailAddress}<button type="button" onClick={() => removeAdminEmail(emailAddress)} aria-label={`Eliminar ${emailAddress}`}><X size={12} /></button></span>)}</div></div><p>Estos datos se utilizan en los pedidos y la información pública de la tienda.</p><button className="button button-teal" onClick={saveSettings}>{saved ? <><Check size={15} /> Guardado</> : "Guardar cambios"}</button></div></>}
       </section></>}
@@ -66,14 +68,53 @@ export default function AdminPage() {
   </main>;
 }
 
-const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[character] ?? character));
-
-function generateCatalogPdf(products: Product[], settings: StoreSettings) {
-  const popup = window.open("", "_blank", "noopener,noreferrer");
-  if (!popup) { window.alert("Permite las ventanas emergentes para generar el catálogo PDF."); return; }
-  const cards = products.filter(product => product.available).map(product => `<article class="product"><img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}"><div class="info"><div class="category">${escapeHtml(product.category)}</div><h2>${escapeHtml(product.name)}</h2><p>${escapeHtml(product.description || "")}</p>${product.colors?.length ? `<div class="label">Colores: <span>${escapeHtml(product.colors.join(", "))}</span></div>` : ""}${product.options?.length ? `<div class="prices">${product.options.filter(option => option.name.trim()).map(option => `<div><span>${escapeHtml(option.name)}</span><strong>${escapeHtml(formatPrice(option.price))}</strong></div>`).join("")}</div>` : `<strong class="general-price">${escapeHtml(formatPrice(product.price))}</strong>`}</div></article>`).join("");
-  popup.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(settings.businessName)} · Catálogo</title><style>@page{size:A4;margin:14mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#17201e;margin:0}.header{display:flex;justify-content:space-between;align-items:end;border-bottom:2px solid #20aea5;padding-bottom:14px;margin-bottom:20px}.header h1{font-size:27px;margin:0}.header p{font-size:11px;color:#64716c;margin:5px 0 0}.header .contact{font-size:10px;text-align:right;color:#64716c}.product{display:grid;grid-template-columns:145px 1fr;gap:18px;padding:0 0 18px;margin-bottom:18px;border-bottom:1px solid #dce5e1;break-inside:avoid}.product img{width:145px;height:145px;object-fit:contain;border-radius:16px;background:#f0f6f4}.category,.label{font-size:10px;color:#20a99f;text-transform:uppercase;letter-spacing:.08em;font-weight:bold}.product h2{font-size:21px;margin:5px 0}.product p{font-size:11px;line-height:1.45;color:#66736d;margin:0 0 10px}.label{color:#66736d;text-transform:none;letter-spacing:0;margin-bottom:9px}.label span{color:#17201e}.prices{display:grid;grid-template-columns:repeat(2,minmax(120px,1fr));gap:6px}.prices div{display:flex;justify-content:space-between;gap:8px;padding:7px 9px;background:#eef8f5;border-radius:7px;font-size:11px}.general-price{font-size:15px}.footer{font-size:9px;color:#7c8983;margin-top:20px}@media print{button{display:none}}</style></head><body><header class="header"><div><h1>${escapeHtml(settings.businessName)}</h1><p>Catálogo de productos</p></div><div class="contact">${escapeHtml(settings.whatsapp || settings.email || "")}</div></header><main>${cards || "<p>No hay productos disponibles.</p>"}</main><div class="footer">Precios y disponibilidad sujetos a confirmación.</div><script>window.onload=function(){setTimeout(function(){window.print()},500)};<\/script></body></html>`);
-  popup.document.close();
+async function generateCatalogPdf(products: Product[], settings: StoreSettings) {
+  const pdf = await PDFDocument.create();
+  const regular = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const pageWidth = 595.28;
+  const pageHeight = 841.89;
+  const margin = 42;
+  const teal = rgb(0.125, 0.682, 0.647);
+  const ink = rgb(0.09, 0.13, 0.12);
+  const muted = rgb(0.39, 0.45, 0.43);
+  const wrap = (text: string, maxChars: number) => { const words = text.split(/\s+/); const lines: string[] = []; let line = ""; for (const word of words) { if ((line + " " + word).trim().length > maxChars) { if (line) lines.push(line); line = word; } else line = `${line} ${word}`.trim(); } if (line) lines.push(line); return lines; };
+  const availableProducts = products.filter(product => product.available);
+  for (const product of availableProducts) {
+    const page = pdf.addPage([pageWidth, pageHeight]);
+    let y = pageHeight - margin;
+    page.drawText(settings.businessName, { x: margin, y, size: 22, font: bold, color: ink });
+    page.drawText("CATÁLOGO DE PRODUCTOS", { x: margin, y: y - 18, size: 8, font: bold, color: teal });
+    page.drawLine({ start: { x: margin, y: y - 29 }, end: { x: pageWidth - margin, y: y - 29 }, thickness: 1.5, color: teal });
+    y -= 65;
+    try {
+      const response = await fetch(product.image);
+      const bytes = await response.arrayBuffer();
+      const image = /\.jpe?g($|\?)/i.test(product.image) ? await pdf.embedJpg(bytes) : await pdf.embedPng(bytes);
+      const scale = Math.min(220 / image.width, 220 / image.height);
+      page.drawImage(image, { x: margin, y: y - 220, width: image.width * scale, height: image.height * scale });
+    } catch { page.drawRectangle({ x: margin, y: y - 220, width: 220, height: 220, color: rgb(0.94, 0.97, 0.96) }); }
+    const textX = margin + 250;
+    page.drawText(product.category, { x: textX, y, size: 9, font: bold, color: teal });
+    page.drawText(product.name, { x: textX, y: y - 26, size: 22, font: bold, color: ink, maxWidth: pageWidth - textX - margin });
+    let textY = y - 54;
+    for (const line of wrap(product.description || "", 38)) { page.drawText(line, { x: textX, y: textY, size: 10, font: regular, color: muted }); textY -= 15; }
+    if (product.colors?.length) { textY -= 13; page.drawText(`Colores: ${product.colors.join(", ")}`, { x: textX, y: textY, size: 10, font: regular, color: ink, maxWidth: pageWidth - textX - margin }); textY -= 19; }
+    textY -= 9;
+    page.drawText("PIEZAS Y PRECIOS", { x: textX, y: textY, size: 8, font: bold, color: teal });
+    textY -= 19;
+    const options = product.options?.filter(option => option.name.trim()) ?? [];
+    if (options.length) for (const option of options) { page.drawText(option.name, { x: textX, y: textY, size: 11, font: regular, color: ink }); page.drawText(formatPrice(option.price), { x: textX + 120, y: textY, size: 11, font: bold, color: ink }); textY -= 18; }
+    else { page.drawText(formatPrice(product.price), { x: textX, y: textY, size: 13, font: bold, color: ink }); }
+    page.drawText(settings.whatsapp || settings.email || "Precios y disponibilidad por confirmar", { x: margin, y: 30, size: 8, font: regular, color: muted });
+  }
+  if (!availableProducts.length) { const page = pdf.addPage([pageWidth, pageHeight]); page.drawText("No hay productos disponibles.", { x: margin, y: pageHeight - margin, size: 14, font: regular, color: ink }); }
+  const bytes = await pdf.save();
+  const pdfBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+  const blob = new Blob([pdfBuffer], { type: "application/pdf" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a"); link.href = url; link.download = `${settings.businessName.replace(/[^a-z0-9]+/gi, "-").toLowerCase() || "catalogo"}.pdf`; document.body.appendChild(link); link.click(); link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function ProductForm({ form, setForm, categoryList, onSave, onCancel }: { form: Product; setForm: (value: Product) => void; categoryList: string[]; onSave: () => void; onCancel: () => void }) {
