@@ -25,7 +25,7 @@ export type Product = {
   options: ProductOption[];
 };
 
-export const STORE_CONFIG = { businessName: "Mochilas NBS", whatsapp: "", email: "", instagram: "", adminEmails: [] as string[] };
+export const STORE_CONFIG = { businessName: "Mochilas NBS", whatsapp: "", email: "", instagram: "", adminEmails: ["christiancamposserrate6@gmail.com"] };
 export type StoreSettings = typeof STORE_CONFIG;
 const PRODUCTS_KEY = "nbs-admin-products";
 const CATEGORIES_KEY = "nbs-admin-categories";
@@ -56,7 +56,7 @@ export function getProducts() { return readStored<Product[]>(PRODUCTS_KEY, produ
 export function saveProducts(value: Product[]) { localStorage.setItem(PRODUCTS_KEY, JSON.stringify(value)); notifyStoreChange(); }
 export function getCategories() { return readStored<string[]>(CATEGORIES_KEY, categories); }
 export function saveCategories(value: string[]) { localStorage.setItem(CATEGORIES_KEY, JSON.stringify(value)); notifyStoreChange(); }
-export function getStoreSettings(): StoreSettings { const value = readStored<Partial<StoreSettings>>("nbs-admin-settings", STORE_CONFIG); return { ...STORE_CONFIG, ...value, adminEmails: Array.isArray(value.adminEmails) ? value.adminEmails : [] }; }
+export function getStoreSettings(): StoreSettings { const value = readStored<Partial<StoreSettings>>("nbs-admin-settings", STORE_CONFIG); const storedEmails = Array.isArray(value.adminEmails) ? value.adminEmails : []; return { ...STORE_CONFIG, ...value, adminEmails: Array.from(new Set([...STORE_CONFIG.adminEmails, ...storedEmails].map(emailAddress => emailAddress.trim().toLowerCase()))) }; }
 export function saveStoreSettings(value: StoreSettings) { localStorage.setItem("nbs-admin-settings", JSON.stringify(value)); notifyStoreChange(); }
 export function useStoreProducts() {
   const [value, setValue] = useState<Product[]>(getProducts);
