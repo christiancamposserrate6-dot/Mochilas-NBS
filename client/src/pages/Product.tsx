@@ -1,7 +1,7 @@
 import { ArrowLeft, ChevronRight, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useLayoutEffect, useState } from "react";
 import { Link, useRoute } from "wouter";
-import { Product, formatPrice, useStoreProducts } from "@/lib/store";
+import { Product, formatPrice, normalizeProduct, useStoreProducts } from "@/lib/store";
 import StoreHeader from "@/components/store/StoreHeader";
 import CartDrawer, { CartItem } from "@/components/store/CartDrawer";
 import ProductCard from "@/components/store/ProductCard";
@@ -9,7 +9,8 @@ import ProductCard from "@/components/store/ProductCard";
 export default function ProductPage() {
   const [, params] = useRoute("/producto/:slug");
   const products = useStoreProducts();
-  const product = products.find(item => item.slug === params?.slug);
+  const rawProduct = products.find(item => item.slug === params?.slug);
+  const product = rawProduct ? normalizeProduct(rawProduct) : undefined;
   const [selectedImage, setSelectedImage] = useState(0);
   const [selectedOptionId, setSelectedOptionId] = useState(product?.options[0]?.id ?? "");
   const [quantity, setQuantity] = useState(1);
@@ -47,7 +48,7 @@ export default function ProductPage() {
   return <div className="store-shell"><StoreHeader cartCount={cart.reduce((sum, item) => sum + item.quantity, 0)} onCart={() => setCartOpen(true)} /><main className="product-page">
     <div className="breadcrumb"><Link href="/">Inicio</Link><ChevronRight size={14} /><Link href="/#catalogo">Catálogo</Link><ChevronRight size={14} /><span>{product.name}</span></div>
     <Link href="/#catalogo" className="back-link"><ArrowLeft size={16} /> Volver al catálogo</Link>
-    <div className="product-layout"><div className={`product-gallery product-gallery-${product.id}`}><div className="product-visual-stage"><div className="product-main-image"><img src={product.gallery[selectedImage]} alt={product.name} /></div></div><div className="thumbnail-row">{product.gallery.map((image, index) => <button className={index === selectedImage ? "is-selected" : ""} key={image} onClick={() => setSelectedImage(index)}><img src={image} alt={`${product.name} vista ${index + 1}`} /></button>)}</div></div>
+    <div className="product-layout"><div className={`product-gallery product-gallery-${product.id}`}><div className="product-visual-stage"><div className="product-main-image"><img src={product.gallery[selectedImage] ?? product.image} alt={product.name} /></div></div><div className="thumbnail-row">{product.gallery.map((image, index) => <button className={index === selectedImage ? "is-selected" : ""} key={`${image}-${index}`} onClick={() => setSelectedImage(index)}><img src={image} alt={`${product.name} vista ${index + 1}`} /></button>)}</div></div>
       <div className="product-detail"><span className="eyebrow">{product.collection} / {product.category}</span><h1>{product.name}</h1><p className="detail-price">{formatPrice(selectedOption.price)}</p><div className="detail-rule" /><p className="detail-description">{product.description}</p>{product.colors.length > 0 && <div className="product-colors"><strong>Colores disponibles</strong><div>{product.colors.map(color => <span key={color}>{color}</span>)}</div></div>}
         <div className="option-heading"><strong>Selecciona una pieza</strong><span>1. Elige tu producto</span></div>
         <div className="product-options">{product.options.map(option => <button key={option.id} className={`product-option ${option.id === selectedOption.id ? "is-selected" : ""}`} onClick={() => setSelectedOptionId(option.id)}><span><i />{option.name}</span><strong>{formatPrice(option.price)}</strong></button>)}</div>

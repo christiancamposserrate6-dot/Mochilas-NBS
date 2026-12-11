@@ -42,6 +42,30 @@ export const products: Product[] = [
   { id: "nbs-lavanda-set", slug: "set-nbs-collection-lavanda", name: "Set NBS Collection Lavanda", category: "Mochilas", collection: "NBS Collection", description: "Set NBS Collection en lavanda con mochila, bolso y accesorios coordinados.", image: "/products/1000198256.jpg", gallery: ["/products/1000198256.jpg"], colors: ["Lavanda"], badge: "NBS Collection", featured: true, price: null, available: true, options: setOptions },
 ];
 
+const fallbackProductOption = (product: Partial<Product>): ProductOption => ({ id: `${String(product.id ?? "product")}-unit`, name: "Producto", price: typeof product.price === "number" ? product.price : null });
+export function normalizeProduct(raw: Partial<Product>): Product {
+  const image = typeof raw.image === "string" && raw.image.trim() ? raw.image : "/products/1000198435.jpg";
+  const gallery = Array.isArray(raw.gallery) ? raw.gallery.filter((item): item is string => typeof item === "string" && Boolean(item.trim())) : [];
+  const rawOptions = Array.isArray(raw.options) ? raw.options : [];
+  const options = rawOptions.map((option, index) => ({ id: typeof option?.id === "string" && option.id ? option.id : `option-${index + 1}`, name: typeof option?.name === "string" ? option.name.trim() : "", price: typeof option?.price === "number" && Number.isFinite(option.price) ? option.price : null })).filter(option => option.name);
+  return {
+    id: typeof raw.id === "string" && raw.id ? raw.id : `product-${Date.now()}`,
+    slug: typeof raw.slug === "string" && raw.slug ? raw.slug : String(raw.name ?? "producto").toLowerCase().trim().replace(/[^a-z0-9áéíóúñü]+/gi, "-").replace(/^-|-$/g, ""),
+    name: typeof raw.name === "string" && raw.name.trim() ? raw.name.trim() : "Producto sin nombre",
+    category: typeof raw.category === "string" && raw.category ? raw.category : "Mochilas",
+    collection: raw.collection === "NBS" ? "NBS" : "NBS Collection",
+    description: typeof raw.description === "string" ? raw.description : "",
+    image,
+    gallery: Array.from(new Set([image, ...gallery])),
+    colors: Array.isArray(raw.colors) ? raw.colors.filter((color): color is string => typeof color === "string" && Boolean(color.trim())) : [],
+    badge: typeof raw.badge === "string" ? raw.badge : undefined,
+    featured: Boolean(raw.featured),
+    price: typeof raw.price === "number" && Number.isFinite(raw.price) ? raw.price : null,
+    available: raw.available !== false,
+    options: options.length ? options : [fallbackProductOption(raw)],
+  };
+}
+
 export const categories: string[] = ["Todos", "Mochilas", "Infantil", "Con ruedas", "Loncheras", "Sets escolares"];
 
 function readStored<T>(key: string, fallback: T): T {
@@ -51,8 +75,8 @@ function readStored<T>(key: string, fallback: T): T {
 function notifyStoreChange() { window.dispatchEvent(new CustomEvent(UPDATE_EVENT)); }
 type StoreSnapshot = { products: Product[] | null; categories: string[] | null; settings: StoreSettings | null };
 export async function loadStoreSnapshot(): Promise<StoreSnapshot | null> { try { const response = await fetch("/api/store/catalog", { credentials: "include" }); return response.ok ? await response.json() as StoreSnapshot : null; } catch { return null; } }
-export async function syncStoreSnapshot(snapshot: { products: Product[]; categories: string[]; settings: StoreSettings }) { try { await fetch("/api/store/catalog", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(snapshot) }); } catch { /* localStorage remains available as an offline fallback */ } }
-export function getProducts() { return readStored<Product[]>(PRODUCTS_KEY, products).map(product => ({ ...product, colors: product.colors ?? [], gallery: product.gallery?.length ? product.gallery : [product.image], options: product.options ?? [] })); }
+export async function syncStoreSnapshot(snapshot: { products: Product[]; categories: string[]; settings: StoreSettings }): Promise<boolean> { try { const response = await fetch("/api/store/catalog", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(snapshot) }); return response.ok; } catch { return false; } }
+export function getProducts() { return readStored<Partial<Product>[]>(PRODUCTS_KEY, products).map(normalizeProduct); }
 export function saveProducts(value: Product[]) { localStorage.setItem(PRODUCTS_KEY, JSON.stringify(value)); notifyStoreChange(); }
 export function getCategories() { return readStored<string[]>(CATEGORIES_KEY, categories); }
 export function saveCategories(value: string[]) { localStorage.setItem(CATEGORIES_KEY, JSON.stringify(value)); notifyStoreChange(); }
@@ -60,7 +84,7 @@ export function getStoreSettings(): StoreSettings { const value = readStored<Par
 export function saveStoreSettings(value: StoreSettings) { localStorage.setItem("nbs-admin-settings", JSON.stringify(value)); notifyStoreChange(); }
 export function useStoreProducts() {
   const [value, setValue] = useState<Product[]>(getProducts);
-  useEffect(() => { const refresh = () => setValue(getProducts()); const refreshFromServer = () => void loadStoreSnapshot().then(snapshot => { if (snapshot?.products) setValue(snapshot.products.map(product => ({ ...product, colors: product.colors ?? [], gallery: product.gallery?.length ? product.gallery : [product.image], options: product.options ?? [] }))); }); refreshFromServer(); const interval = window.setInterval(refreshFromServer, 30000); window.addEventListener("focus", refreshFromServer); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.clearInterval(interval); window.removeEventListener("focus", refreshFromServer); window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
+  useEffect(() => { const refresh = () => setValue(getProducts()); const refreshFromServer = () => void loadStoreSnapshot().then(snapshot => { if (snapshot?.products) setValue(snapshot.products.map(normalizeProduct)); }); refreshFromServer(); const interval = window.setInterval(refreshFromServer, 30000); window.addEventListener("focus", refreshFromServer); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.clearInterval(interval); window.removeEventListener("focus", refreshFromServer); window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
   return value;
 }
 export function useStoreCategories() {
