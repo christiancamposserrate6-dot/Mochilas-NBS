@@ -37,20 +37,21 @@ export default function AdminPage() {
 
   const openNewProduct = () => { setEditingProduct(null); setCreating(true); setForm(emptyForm()); };
   const openEditProduct = (product: Product) => { setCreating(false); setEditingProduct(product); setForm({ ...product, colors: product.colors ?? [], options: product.options.map(option => ({ ...option })) }); };
-  const saveProduct = async () => {
+  const saveProduct = () => {
     if (!form.name.trim()) return;
     setSavingCatalog(true); setSaveError("");
     const next = normalizeProduct({ ...form, name: form.name.trim(), slug: form.slug || slugify(form.name) });
     const nextProducts = editingProduct ? products.map(product => product.id === next.id ? next : product) : [...products, next];
     saveProducts(nextProducts);
-    if (!await syncStoreSnapshot({ products: nextProducts, categories: categoryList, settings: getStoreSettings() })) setSaveError("Se guardó en este dispositivo, pero no se pudo sincronizar con la tienda. Revisa tu conexión e inténtalo nuevamente.");
-    setSavingCatalog(false);
     setEditingProduct(null);
     setCreating(false);
     setForm(emptyForm());
+    void syncStoreSnapshot({ products: nextProducts, categories: categoryList, settings: getStoreSettings() }).then(ok => {
+      if (!ok) setSaveError("Se guardó en este dispositivo, pero la sincronización tardó demasiado o falló. Inténtalo nuevamente cuando tengas conexión.");
+    }).finally(() => setSavingCatalog(false));
   };
   const deleteProduct = (id: string) => { if (window.confirm("¿Eliminar este producto del catálogo?")) { const nextProducts = products.filter(product => product.id !== id); saveProducts(nextProducts); void syncStoreSnapshot({ products: nextProducts, categories: categoryList, settings: getStoreSettings() }); } };
-  const saveCategory = async () => { const value = newCategory.trim(); if (!value || value === "Todos") return; let nextCategories = categoryList; let nextProducts = products; if (editingCategory) { if (categoryList.some(item => item !== editingCategory && item.toLowerCase() === value.toLowerCase())) return; nextCategories = categoryList.map(item => item === editingCategory ? value : item); nextProducts = products.map(product => product.category === editingCategory ? { ...product, category: value } : product); saveCategories(nextCategories); saveProducts(nextProducts); } else { if (categoryList.some(item => item.toLowerCase() === value.toLowerCase())) return; nextCategories = [...categoryList, value]; saveCategories(nextCategories); } setSavingCatalog(true); setSaveError(""); if (!await syncStoreSnapshot({ products: nextProducts, categories: nextCategories, settings: getStoreSettings() })) setSaveError("La categoría se guardó en este dispositivo, pero no se pudo sincronizar con la tienda."); setSavingCatalog(false); setNewCategory(""); setEditingCategory(null); };
+  const saveCategory = () => { const value = newCategory.trim(); if (!value || value === "Todos") return; let nextCategories = categoryList; let nextProducts = products; if (editingCategory) { if (categoryList.some(item => item !== editingCategory && item.toLowerCase() === value.toLowerCase())) return; nextCategories = categoryList.map(item => item === editingCategory ? value : item); nextProducts = products.map(product => product.category === editingCategory ? { ...product, category: value } : product); saveCategories(nextCategories); saveProducts(nextProducts); } else { if (categoryList.some(item => item.toLowerCase() === value.toLowerCase())) return; nextCategories = [...categoryList, value]; saveCategories(nextCategories); } setSavingCatalog(true); setSaveError(""); setNewCategory(""); setEditingCategory(null); void syncStoreSnapshot({ products: nextProducts, categories: nextCategories, settings: getStoreSettings() }).then(ok => { if (!ok) setSaveError("La categoría se guardó en este dispositivo, pero la sincronización tardó demasiado o falló."); }).finally(() => setSavingCatalog(false)); };
   const editCategory = (category: string) => { setEditingCategory(category); setNewCategory(category); };
   const deleteCategory = (category: string) => { if (category === "Todos") return; if (window.confirm(`¿Eliminar la categoría ${category}?`)) { const nextCategories = categoryList.filter(item => item !== category); saveCategories(nextCategories); void syncStoreSnapshot({ products, categories: nextCategories, settings: getStoreSettings() }); } };
   const saveSettings = () => { const settings: StoreSettings = { businessName, whatsapp, email, instagram, adminEmails }; saveStoreSettings(settings); void syncStoreSnapshot({ products, categories: categoryList, settings }); setSaved(true); window.setTimeout(() => setSaved(false), 2200); };

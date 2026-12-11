@@ -75,7 +75,18 @@ function readStored<T>(key: string, fallback: T): T {
 function notifyStoreChange() { window.dispatchEvent(new CustomEvent(UPDATE_EVENT)); }
 type StoreSnapshot = { products: Product[] | null; categories: string[] | null; settings: StoreSettings | null };
 export async function loadStoreSnapshot(): Promise<StoreSnapshot | null> { try { const response = await fetch("/api/store/catalog", { credentials: "include" }); return response.ok ? await response.json() as StoreSnapshot : null; } catch { return null; } }
-export async function syncStoreSnapshot(snapshot: { products: Product[]; categories: string[]; settings: StoreSettings }): Promise<boolean> { try { const response = await fetch("/api/store/catalog", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(snapshot) }); return response.ok; } catch { return false; } }
+export async function syncStoreSnapshot(snapshot: { products: Product[]; categories: string[]; settings: StoreSettings }, timeoutMs = 12000): Promise<boolean> {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch("/api/store/catalog", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(snapshot), signal: controller.signal });
+    return response.ok;
+  } catch {
+    return false;
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}
 export function getProducts() { return readStored<Partial<Product>[]>(PRODUCTS_KEY, products).map(normalizeProduct); }
 export function saveProducts(value: Product[]) { localStorage.setItem(PRODUCTS_KEY, JSON.stringify(value)); notifyStoreChange(); }
 export function getCategories() { return readStored<string[]>(CATEGORIES_KEY, categories); }
