@@ -72,7 +72,7 @@ function readStored<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
   try { const value = window.localStorage.getItem(key); return value ? JSON.parse(value) as T : fallback; } catch { return fallback; }
 }
-function notifyStoreChange() { window.dispatchEvent(new CustomEvent(UPDATE_EVENT)); }
+function notifyStoreChange(detail?: Product[]) { window.dispatchEvent(new CustomEvent(UPDATE_EVENT, { detail: detail ? { products: detail } : undefined })); }
 type StoreSnapshot = { products: Product[] | null; categories: string[] | null; settings: StoreSettings | null };
 export async function loadStoreSnapshot(): Promise<StoreSnapshot | null> { try { const response = await fetch("/api/store/catalog", { credentials: "include" }); return response.ok ? await response.json() as StoreSnapshot : null; } catch { return null; } }
 export async function syncStoreSnapshot(snapshot: { products: Product[]; categories: string[]; settings: StoreSettings }, timeoutMs = 12000): Promise<boolean> {
@@ -88,14 +88,14 @@ export async function syncStoreSnapshot(snapshot: { products: Product[]; categor
   }
 }
 export function getProducts() { return readStored<Partial<Product>[]>(PRODUCTS_KEY, products).map(normalizeProduct); }
-export function saveProducts(value: Product[]) { localStorage.setItem(PRODUCTS_KEY, JSON.stringify(value)); notifyStoreChange(); }
+export function saveProducts(value: Product[]) { try { localStorage.setItem(PRODUCTS_KEY, JSON.stringify(value)); } catch { localStorage.removeItem(PRODUCTS_KEY); } notifyStoreChange(value); }
 export function getCategories() { return readStored<string[]>(CATEGORIES_KEY, categories); }
 export function saveCategories(value: string[]) { localStorage.setItem(CATEGORIES_KEY, JSON.stringify(value)); notifyStoreChange(); }
 export function getStoreSettings(): StoreSettings { const value = readStored<Partial<StoreSettings>>("nbs-admin-settings", STORE_CONFIG); const storedEmails = Array.isArray(value.adminEmails) ? value.adminEmails : []; return { ...STORE_CONFIG, ...value, adminEmails: Array.from(new Set([...STORE_CONFIG.adminEmails, ...storedEmails].map(emailAddress => emailAddress.trim().toLowerCase()))) }; }
 export function saveStoreSettings(value: StoreSettings) { localStorage.setItem("nbs-admin-settings", JSON.stringify(value)); notifyStoreChange(); }
 export function useStoreProducts() {
   const [value, setValue] = useState<Product[]>(getProducts);
-  useEffect(() => { const refresh = () => setValue(getProducts()); const refreshFromServer = () => void loadStoreSnapshot().then(snapshot => { if (snapshot?.products) setValue(snapshot.products.map(normalizeProduct)); }); refreshFromServer(); const interval = window.setInterval(refreshFromServer, 30000); window.addEventListener("focus", refreshFromServer); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.clearInterval(interval); window.removeEventListener("focus", refreshFromServer); window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
+  useEffect(() => { const refresh = (event?: Event) => { const detail = (event as CustomEvent<{ products?: Product[] }> | undefined)?.detail; setValue(detail?.products ?? getProducts()); }; const refreshFromServer = () => void loadStoreSnapshot().then(snapshot => { if (snapshot?.products) setValue(snapshot.products.map(normalizeProduct)); }); refreshFromServer(); const interval = window.setInterval(refreshFromServer, 30000); window.addEventListener("focus", refreshFromServer); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.clearInterval(interval); window.removeEventListener("focus", refreshFromServer); window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
   return value;
 }
 export function useStoreCategories() {

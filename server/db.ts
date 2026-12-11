@@ -99,7 +99,22 @@ export async function getStoreSnapshot<T = unknown>(): Promise<T | null> {
 export async function saveStoreSnapshot(payload: unknown): Promise<void> {
   const db = await getDb();
   if (!db) throw new Error("Database is not available");
-  await db.insert(storeData).values({ id: 1, payload: JSON.stringify(payload) }).onDuplicateKeyUpdate({ set: { payload: JSON.stringify(payload) } });
+  const current = await getStoreSnapshot<{ products?: Array<Record<string, unknown>> }>();
+  const incoming = payload as { products?: Array<Record<string, unknown>> };
+  const currentProducts = Array.isArray(current?.products) ? current.products : [];
+  const currentById = new Map(currentProducts.map(product => [String(product.id ?? ""), product]));
+  const products = Array.isArray(incoming?.products) ? incoming.products.map(product => {
+    const previous = currentById.get(String(product.id ?? ""));
+    const incomingImage = typeof product.image === "string" ? product.image : "";
+    const previousImage = typeof previous?.image === "string" ? previous.image : "";
+    const incomingIsPlaceholder = incomingImage === "/products/1000198435.jpg";
+    const previousIsReal = Boolean(previousImage) && previousImage !== "/products/1000198435.jpg";
+    if (incomingIsPlaceholder && previousIsReal) return { ...product, image: previousImage, gallery: previous?.gallery ?? product.gallery };
+    return product;
+  }) : incoming?.products;
+  const safePayload = Array.isArray(products) ? { ...(payload as Record<string, unknown>), products } : payload;
+  const serialized = JSON.stringify(safePayload);
+  await db.insert(storeData).values({ id: 1, payload: serialized }).onDuplicateKeyUpdate({ set: { payload: serialized } });
 }
 
 // TODO: add feature queries here as your schema grows.

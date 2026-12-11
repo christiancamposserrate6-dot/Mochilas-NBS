@@ -22,8 +22,8 @@ const compactDataUrl = (source: string) => new Promise<string>(resolve => {
       canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height);
       return canvas.toDataURL("image/jpeg", quality);
     };
-    const first = render(800, 0.55);
-    resolve(first.length <= 240000 ? first : render(560, 0.38));
+    const first = render(700, 0.48);
+    resolve(first.length <= 140000 ? first : render(480, 0.32));
   };
   image.onerror = () => resolve(source);
   image.src = source;
@@ -71,10 +71,7 @@ export default function AdminPage() {
     setForm(emptyForm());
     window.setTimeout(() => { void (async () => {
       const compacted = await Promise.all(nextProducts.map(compactProduct));
-      try { saveProducts(compacted); } catch {
-        const lightProducts = compacted.map(product => ({ ...product, image: product.image.startsWith("data:image/") ? "/products/1000198435.jpg" : product.image, gallery: product.gallery.filter(image => !image.startsWith("data:image/")).slice(0, 10) }));
-        try { saveProducts(lightProducts); } catch { /* La sincronización remota aún puede conservar las fotografías. */ }
-      }
+      saveProducts(compacted);
       window.setTimeout(() => { void syncStoreSnapshot({ products: compacted, categories: categoryList, settings: getStoreSettings() }).then(ok => {
         if (!ok) setSaveError("Se guardó en este dispositivo, pero la sincronización tardó demasiado o falló. Inténtalo nuevamente cuando tengas conexión.");
       }); }, 0);
