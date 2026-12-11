@@ -42,14 +42,16 @@ export default function AdminPage() {
     setSavingCatalog(true); setSaveError("");
     const next = normalizeProduct({ ...form, name: form.name.trim(), slug: form.slug || slugify(form.name) });
     const nextProducts = editingProduct ? products.map(product => product.id === next.id ? next : product) : [...products, next];
-    saveProducts(nextProducts);
     setSavingCatalog(false);
     setEditingProduct(null);
     setCreating(false);
     setForm(emptyForm());
-    window.setTimeout(() => { void syncStoreSnapshot({ products: nextProducts, categories: categoryList, settings: getStoreSettings() }).then(ok => {
-      if (!ok) setSaveError("Se guardó en este dispositivo, pero la sincronización tardó demasiado o falló. Inténtalo nuevamente cuando tengas conexión.");
-    }); }, 0);
+    window.setTimeout(() => {
+      try { saveProducts(nextProducts); } catch { setSaveError("El producto no pudo guardarse porque las fotografías ocupan demasiado espacio. Vuelve a seleccionarlas para reducir su tamaño."); return; }
+      window.setTimeout(() => { void syncStoreSnapshot({ products: nextProducts, categories: categoryList, settings: getStoreSettings() }).then(ok => {
+        if (!ok) setSaveError("Se guardó en este dispositivo, pero la sincronización tardó demasiado o falló. Inténtalo nuevamente cuando tengas conexión.");
+      }); }, 0);
+    }, 0);
   };
   const deleteProduct = (id: string) => { if (window.confirm("¿Eliminar este producto del catálogo?")) { const nextProducts = products.filter(product => product.id !== id); saveProducts(nextProducts); void syncStoreSnapshot({ products: nextProducts, categories: categoryList, settings: getStoreSettings() }); } };
   const saveCategory = () => { const value = newCategory.trim(); if (!value || value === "Todos") return; let nextCategories = categoryList; let nextProducts = products; if (editingCategory) { if (categoryList.some(item => item !== editingCategory && item.toLowerCase() === value.toLowerCase())) return; nextCategories = categoryList.map(item => item === editingCategory ? value : item); nextProducts = products.map(product => product.category === editingCategory ? { ...product, category: value } : product); saveCategories(nextCategories); saveProducts(nextProducts); } else { if (categoryList.some(item => item.toLowerCase() === value.toLowerCase())) return; nextCategories = [...categoryList, value]; saveCategories(nextCategories); } setSavingCatalog(false); setSaveError(""); setNewCategory(""); setEditingCategory(null); window.setTimeout(() => { void syncStoreSnapshot({ products: nextProducts, categories: nextCategories, settings: getStoreSettings() }).then(ok => { if (!ok) setSaveError("La categoría se guardó en este dispositivo, pero la sincronización tardó demasiado o falló."); }); }, 0); };
@@ -170,7 +172,7 @@ function ProductForm({ form, setForm, categoryList, onSave, onCancel, savingCata
   const addOption = () => update("options", [...form.options, { id: `option-${Date.now()}`, name: "", price: null }]);
   const removeOption = (index: number) => update("options", form.options.filter((_, optionIndex) => optionIndex !== index));
   const updateGallery = (value: string) => { const gallery = value.split("\n").map(item => item.trim()).filter(Boolean); update("gallery", gallery.length ? gallery : [form.image]); };
-  const compressImage = (file: File) => new Promise<string>(resolve => { const source = URL.createObjectURL(file); const image = new Image(); image.onload = () => { const maxSide = 1400; const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight)); const canvas = document.createElement("canvas"); canvas.width = Math.max(1, Math.round(image.naturalWidth * scale)); canvas.height = Math.max(1, Math.round(image.naturalHeight * scale)); canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height); URL.revokeObjectURL(source); resolve(canvas.toDataURL("image/jpeg", 0.78)); }; image.onerror = () => { URL.revokeObjectURL(source); const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.readAsDataURL(file); }; image.src = source; });
+  const compressImage = (file: File) => new Promise<string>(resolve => { const source = URL.createObjectURL(file); const image = new Image(); image.onload = () => { const maxSide = 900; const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight)); const canvas = document.createElement("canvas"); canvas.width = Math.max(1, Math.round(image.naturalWidth * scale)); canvas.height = Math.max(1, Math.round(image.naturalHeight * scale)); canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height); URL.revokeObjectURL(source); resolve(canvas.toDataURL("image/jpeg", 0.62)); }; image.onerror = () => { URL.revokeObjectURL(source); const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.readAsDataURL(file); }; image.src = source; });
   const uploadImages = (files: File[]) => { if (!files.length) return; Promise.all(files.map(compressImage)).then(images => setForm({ ...form, image: images[0] ?? form.image, gallery: [...images, ...form.gallery.filter(item => !images.includes(item) && item !== form.image)] })); };
   const addColor = (value: string) => { const color = value.trim(); if (color && !form.colors.some(item => item.toLowerCase() === color.toLowerCase())) update("colors", [...form.colors, color]); };
   const removeColor = (color: string) => update("colors", form.colors.filter(item => item !== color));
