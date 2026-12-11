@@ -10,6 +10,29 @@ type AdminSection = "products" | "categories" | "settings";
 const emptyOptions: ProductOption[] = [{ id: "mochila", name: "Mochila", price: null }, { id: "lonchera", name: "Lonchera", price: null }, { id: "estuchera", name: "Estuchera", price: null }];
 const emptyForm = (): Product => ({ id: `product-${Date.now()}`, slug: "", name: "", category: "Mochilas", collection: "NBS Collection", description: "", image: "/products/1000198435.jpg", gallery: ["/products/1000198435.jpg"], colors: [], price: null, available: true, options: emptyOptions });
 const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9áéíóúñü]+/gi, "-").replace(/^-|-$/g, "");
+const compactDataUrl = (source: string) => new Promise<string>(resolve => {
+  if (!source.startsWith("data:image/")) { resolve(source); return; }
+  const image = new Image();
+  image.onload = () => {
+    const render = (maxSide: number, quality: number) => {
+      const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/jpeg", quality);
+    };
+    const first = render(800, 0.55);
+    resolve(first.length <= 240000 ? first : render(560, 0.38));
+  };
+  image.onerror = () => resolve(source);
+  image.src = source;
+});
+const compactProduct = async (product: Product) => {
+  const images = Array.from(new Set([product.image, ...(product.gallery ?? [])].filter(Boolean))).slice(0, 10);
+  const compacted = await Promise.all(images.map(compactDataUrl));
+  return normalizeProduct({ ...product, image: compacted[0] ?? product.image, gallery: compacted });
+};
 
 export default function AdminPage() {
   const { user, loading, logout } = useAuth();
@@ -46,12 +69,16 @@ export default function AdminPage() {
     setEditingProduct(null);
     setCreating(false);
     setForm(emptyForm());
-    window.setTimeout(() => {
-      try { saveProducts(nextProducts); } catch { setSaveError("El producto no pudo guardarse porque las fotografías ocupan demasiado espacio. Vuelve a seleccionarlas para reducir su tamaño."); return; }
-      window.setTimeout(() => { void syncStoreSnapshot({ products: nextProducts, categories: categoryList, settings: getStoreSettings() }).then(ok => {
+    window.setTimeout(() => { void (async () => {
+      const compacted = await Promise.all(nextProducts.map(compactProduct));
+      try { saveProducts(compacted); } catch {
+        const lightProducts = compacted.map(product => ({ ...product, image: product.image.startsWith("data:image/") ? "/products/1000198435.jpg" : product.image, gallery: product.gallery.filter(image => !image.startsWith("data:image/")).slice(0, 10) }));
+        try { saveProducts(lightProducts); } catch { /* La sincronización remota aún puede conservar las fotografías. */ }
+      }
+      window.setTimeout(() => { void syncStoreSnapshot({ products: compacted, categories: categoryList, settings: getStoreSettings() }).then(ok => {
         if (!ok) setSaveError("Se guardó en este dispositivo, pero la sincronización tardó demasiado o falló. Inténtalo nuevamente cuando tengas conexión.");
       }); }, 0);
-    }, 0);
+    })(); }, 0);
   };
   const deleteProduct = (id: string) => { if (window.confirm("¿Eliminar este producto del catálogo?")) { const nextProducts = products.filter(product => product.id !== id); saveProducts(nextProducts); void syncStoreSnapshot({ products: nextProducts, categories: categoryList, settings: getStoreSettings() }); } };
   const saveCategory = () => { const value = newCategory.trim(); if (!value || value === "Todos") return; let nextCategories = categoryList; let nextProducts = products; if (editingCategory) { if (categoryList.some(item => item !== editingCategory && item.toLowerCase() === value.toLowerCase())) return; nextCategories = categoryList.map(item => item === editingCategory ? value : item); nextProducts = products.map(product => product.category === editingCategory ? { ...product, category: value } : product); saveCategories(nextCategories); saveProducts(nextProducts); } else { if (categoryList.some(item => item.toLowerCase() === value.toLowerCase())) return; nextCategories = [...categoryList, value]; saveCategories(nextCategories); } setSavingCatalog(false); setSaveError(""); setNewCategory(""); setEditingCategory(null); window.setTimeout(() => { void syncStoreSnapshot({ products: nextProducts, categories: nextCategories, settings: getStoreSettings() }).then(ok => { if (!ok) setSaveError("La categoría se guardó en este dispositivo, pero la sincronización tardó demasiado o falló."); }); }, 0); };
@@ -171,9 +198,8 @@ function ProductForm({ form, setForm, categoryList, onSave, onCancel, savingCata
   const updateOption = (index: number, patch: Partial<ProductOption>) => update("options", form.options.map((option, optionIndex) => optionIndex === index ? { ...option, ...patch } : option));
   const addOption = () => update("options", [...form.options, { id: `option-${Date.now()}`, name: "", price: null }]);
   const removeOption = (index: number) => update("options", form.options.filter((_, optionIndex) => optionIndex !== index));
-  const updateGallery = (value: string) => { const gallery = value.split("\n").map(item => item.trim()).filter(Boolean); update("gallery", gallery.length ? gallery : [form.image]); };
-  const compressImage = (file: File) => new Promise<string>(resolve => { const source = URL.createObjectURL(file); const image = new Image(); image.onload = () => { const maxSide = 900; const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight)); const canvas = document.createElement("canvas"); canvas.width = Math.max(1, Math.round(image.naturalWidth * scale)); canvas.height = Math.max(1, Math.round(image.naturalHeight * scale)); canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height); URL.revokeObjectURL(source); resolve(canvas.toDataURL("image/jpeg", 0.62)); }; image.onerror = () => { URL.revokeObjectURL(source); const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.readAsDataURL(file); }; image.src = source; });
-  const uploadImages = (files: File[]) => { if (!files.length) return; Promise.all(files.map(compressImage)).then(images => setForm({ ...form, image: images[0] ?? form.image, gallery: [...images, ...form.gallery.filter(item => !images.includes(item) && item !== form.image)] })); };
+  const updateGallery = (value: string) => { const gallery = value.split("\n").map(item => item.trim()).filter(Boolean).slice(0, 10); update("gallery", gallery.length ? gallery : [form.image]); };
+  const uploadImages = (files: File[]) => { if (!files.length) return; const baseGallery = form.gallery.length === 1 && form.gallery[0] === "/products/1000198435.jpg" && form.image === form.gallery[0] ? [] : form.gallery; const room = Math.max(0, 10 - baseGallery.length); const selected = files.slice(0, room); if (!selected.length) return; Promise.all(selected.map(file => new Promise<string>(resolve => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.readAsDataURL(file); }))).then(images => setForm({ ...form, image: images[0] ?? form.image, gallery: [...baseGallery, ...images].slice(0, 10) })); };
   const addColor = (value: string) => { const color = value.trim(); if (color && !form.colors.some(item => item.toLowerCase() === color.toLowerCase())) update("colors", [...form.colors, color]); };
   const removeColor = (color: string) => update("colors", form.colors.filter(item => item !== color));
   return <div className="admin-product-form">
@@ -182,7 +208,7 @@ function ProductForm({ form, setForm, categoryList, onSave, onCancel, savingCata
     <label>Descripción<textarea value={form.description} onChange={event => update("description", event.target.value)} placeholder="Descripción breve del producto" /></label>
     <label>Precio general (Bs)<input type="number" min="0" value={form.price ?? ""} onChange={event => update("price", event.target.value === "" ? null : Number(event.target.value))} placeholder="Dejar vacío si se confirma por WhatsApp" /></label>
     <label>Foto principal<input value={form.image} onChange={event => update("image", event.target.value)} placeholder="/products/imagen.jpg" /></label>
-    <label>Fotos desde la galería <small>Puedes seleccionar varias a la vez</small><input type="file" accept="image/*" multiple onChange={event => uploadImages(Array.from(event.target.files ?? []))} /></label>
+    <label>Fotos desde la galería <small>Puedes seleccionar varias a la vez · máximo 10 por producto · el sistema reduce su peso automáticamente</small><input type="file" accept="image/*" multiple onChange={event => uploadImages(Array.from(event.target.files ?? []))} /></label>
     <label>Fotos adicionales <small>Una ruta o URL por línea</small><textarea value={form.gallery.join("\n")} onChange={event => updateGallery(event.target.value)} placeholder="/products/segunda-foto.jpg" /></label>
     <div className="admin-colors-editor"><strong>Colores disponibles</strong><div className="admin-color-add"><input placeholder="Ej. Negro, rosado, azul" onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); addColor(event.currentTarget.value); event.currentTarget.value = ""; } }} /><button type="button" className="button button-light" onClick={event => { const input = event.currentTarget.previousElementSibling as HTMLInputElement | null; if (input) { addColor(input.value); input.value = ""; } }}><Plus size={14} /> Añadir color</button></div><div className="admin-color-list">{form.colors.map(color => <span key={color}>{color}<button type="button" onClick={() => removeColor(color)} aria-label={`Eliminar color ${color}`}><X size={12} /></button></span>)}</div></div>
     <div className="admin-options-editor"><div className="admin-field-heading"><strong>Piezas y precios</strong><button type="button" className="button button-light" onClick={addOption}><Plus size={14} /> Añadir pieza</button></div>{form.options.map((option, index) => <div className="admin-option-row" key={option.id}><input value={option.name} onChange={event => updateOption(index, { name: event.target.value })} placeholder="Ej. Mochila" /><input type="number" min="0" value={option.price ?? ""} onChange={event => updateOption(index, { price: event.target.value === "" ? null : Number(event.target.value) })} placeholder="Precio Bs" /><button type="button" className="admin-icon-action danger" onClick={() => removeOption(index)} aria-label="Eliminar pieza"><Trash2 size={14} /></button></div>)}</div>
