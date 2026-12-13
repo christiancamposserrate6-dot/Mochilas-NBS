@@ -17,7 +17,7 @@ export default function Home() {
   const [cartOpen, setCartOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const shareCatalog = async () => {
-    const shareData = { title: "Catálogo Mochilas NBS", text: "Mira el catálogo de Mochilas NBS", url: window.location.origin };
+    const shareData = { title: "Catálogo Mochilas NBS", text: "Mira el catálogo de Mochilas NBS", url: `${window.location.origin}/?preview=logo-v2` };
     try {
       if (navigator.share) await navigator.share(shareData);
       else { await navigator.clipboard.writeText(window.location.origin); window.alert("Enlace del catálogo copiado."); }
