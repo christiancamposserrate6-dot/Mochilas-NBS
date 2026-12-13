@@ -25,7 +25,7 @@ export type Product = {
   options: ProductOption[];
 };
 
-export const STORE_CONFIG = { businessName: "Mochilas NBS", whatsapp: "", email: "", instagram: "", adminEmails: ["christiancamposserrate6@gmail.com"] };
+export const STORE_CONFIG = { businessName: "Mochilas NBS", whatsapp: "", email: "", instagram: "", coverImage: "/products/1000198435.jpg", adminEmails: ["christiancamposserrate6@gmail.com"] };
 export type StoreSettings = typeof STORE_CONFIG;
 const PRODUCTS_KEY = "nbs-admin-products";
 const CATEGORIES_KEY = "nbs-admin-categories";
@@ -94,13 +94,13 @@ export function saveCategories(value: string[]) { localStorage.setItem(CATEGORIE
 export function getStoreSettings(): StoreSettings { const value = readStored<Partial<StoreSettings>>("nbs-admin-settings", STORE_CONFIG); const storedEmails = Array.isArray(value.adminEmails) ? value.adminEmails : []; return { ...STORE_CONFIG, ...value, adminEmails: Array.from(new Set([...STORE_CONFIG.adminEmails, ...storedEmails].map(emailAddress => emailAddress.trim().toLowerCase()))) }; }
 export function saveStoreSettings(value: StoreSettings) { localStorage.setItem("nbs-admin-settings", JSON.stringify(value)); notifyStoreChange(); }
 export function useStoreProducts() {
-  const [value, setValue] = useState<Product[]>(getProducts);
-  useEffect(() => { const refresh = (event?: Event) => { const detail = (event as CustomEvent<{ products?: Product[] }> | undefined)?.detail; setValue(detail?.products ?? getProducts()); }; const refreshFromServer = () => void loadStoreSnapshot().then(snapshot => { if (snapshot?.products) setValue(snapshot.products.map(normalizeProduct)); }); refreshFromServer(); const interval = window.setInterval(refreshFromServer, 30000); window.addEventListener("focus", refreshFromServer); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.clearInterval(interval); window.removeEventListener("focus", refreshFromServer); window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
+  const [value, setValue] = useState<Product[]>([]);
+  useEffect(() => { const refresh = (event?: Event) => { const detail = (event as CustomEvent<{ products?: Product[] }> | undefined)?.detail; setValue(detail?.products ?? getProducts()); }; const refreshFromServer = () => void loadStoreSnapshot().then(snapshot => setValue(snapshot?.products ? snapshot.products.map(normalizeProduct) : getProducts())); refreshFromServer(); const interval = window.setInterval(refreshFromServer, 30000); window.addEventListener("focus", refreshFromServer); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.clearInterval(interval); window.removeEventListener("focus", refreshFromServer); window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
   return value;
 }
 export function useStoreCategories() {
-  const [value, setValue] = useState<string[]>(getCategories);
-  useEffect(() => { const refresh = () => setValue(getCategories()); const refreshFromServer = () => void loadStoreSnapshot().then(snapshot => { if (snapshot?.categories) setValue(snapshot.categories); }); refreshFromServer(); const interval = window.setInterval(refreshFromServer, 30000); window.addEventListener("focus", refreshFromServer); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.clearInterval(interval); window.removeEventListener("focus", refreshFromServer); window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
+  const [value, setValue] = useState<string[]>([]);
+  useEffect(() => { const refresh = () => setValue(getCategories()); const refreshFromServer = () => void loadStoreSnapshot().then(snapshot => setValue(snapshot?.categories ?? getCategories())); refreshFromServer(); const interval = window.setInterval(refreshFromServer, 30000); window.addEventListener("focus", refreshFromServer); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.clearInterval(interval); window.removeEventListener("focus", refreshFromServer); window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
   return value;
 }
 export function useStoreSettings() {

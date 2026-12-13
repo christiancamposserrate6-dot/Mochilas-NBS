@@ -4,11 +4,12 @@ import { Link } from "wouter";
 import CartDrawer, { CartItem } from "@/components/store/CartDrawer";
 import ProductCard from "@/components/store/ProductCard";
 import StoreHeader from "@/components/store/StoreHeader";
-import { Category, Product, useStoreCategories, useStoreProducts } from "@/lib/store";
+import { Category, Product, useStoreCategories, useStoreProducts, useStoreSettings } from "@/lib/store";
 
 export default function Home() {
   const products = useStoreProducts();
   const categories = useStoreCategories();
+  const settings = useStoreSettings();
   const [category, setCategory] = useState<Category>("Todos");
   const [sort, setSort] = useState("featured");
   const [search, setSearch] = useState("");
@@ -30,7 +31,7 @@ export default function Home() {
     );
     if (sort === "name") return [...result].sort((a, b) => a.name.localeCompare(b.name));
     return [...result].sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
-  }, [category, search, sort]);
+  }, [category, search, sort, products]);
 
   const addToCart = (product: Product) => {
     setCart(current => {
@@ -58,18 +59,7 @@ export default function Home() {
           <p>Modelos para el colegio, el día a día y cada aventura.</p>
           <div className="hero-actions"><a href="#catalogo" className="button button-dark">Ver catálogo <ArrowRight size={16} /></a><button className="button button-light" onClick={shareCatalog}><Share2 size={16} /> Compartir catálogo</button></div>
         </div>
-        <div className="simple-hero-image"><img src="/products/1000198435.jpg" alt="Set LaYu escolar NBS" /><span>DISEÑOS QUE VAN CONTIGO</span></div>
-      </section>
-
-      <section className="quick-categories" id="colecciones">
-        <div><span className="eyebrow">Comprar por categoría</span><h2>Encuentra lo que necesitas.</h2></div>
-        <div className="category-links">
-          <button className={category === "Todos" ? "active" : ""} onClick={() => { setCategory("Todos"); document.getElementById("catalogo")?.scrollIntoView({ behavior: "smooth" }); }}>Todo</button>
-          <button onClick={() => { setCategory("Mochilas"); document.getElementById("catalogo")?.scrollIntoView({ behavior: "smooth" }); }}>Mochilas</button>
-          <button onClick={() => { setCategory("Infantil"); document.getElementById("catalogo")?.scrollIntoView({ behavior: "smooth" }); }}>Infantil</button>
-          <button onClick={() => { setCategory("Con ruedas"); document.getElementById("catalogo")?.scrollIntoView({ behavior: "smooth" }); }}>Con ruedas</button>
-          <button onClick={() => { setCategory("Sets escolares"); document.getElementById("catalogo")?.scrollIntoView({ behavior: "smooth" }); }}>Sets escolares</button>
-        </div>
+        <div className="simple-hero-image"><img src={settings.coverImage || "/products/1000198435.jpg"} alt="Mochilas NBS" /><span>DISEÑOS QUE VAN CONTIGO</span></div>
       </section>
 
       <section className="catalog-section simple-catalog" id="catalogo">
