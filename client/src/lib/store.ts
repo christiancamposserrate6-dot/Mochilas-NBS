@@ -25,7 +25,7 @@ export type Product = {
   options: ProductOption[];
 };
 
-export const STORE_CONFIG = { businessName: "Mochilas NBS", whatsapp: "", email: "", instagram: "", coverImage: "/products/1000198435.jpg", adminEmails: ["christiancamposserrate6@gmail.com"] };
+export const STORE_CONFIG = { businessName: "Mochilas NBS", whatsapp: "", email: "", instagram: "", coverImage: "", adminEmails: ["christiancamposserrate6@gmail.com"] };
 export type StoreSettings = typeof STORE_CONFIG;
 const PRODUCTS_KEY = "nbs-admin-products";
 const CATEGORIES_KEY = "nbs-admin-categories";
@@ -75,6 +75,7 @@ function readStored<T>(key: string, fallback: T): T {
 function notifyStoreChange(detail?: Product[]) { window.dispatchEvent(new CustomEvent(UPDATE_EVENT, { detail: detail ? { products: detail } : undefined })); }
 type StoreSnapshot = { products: Product[] | null; categories: string[] | null; settings: StoreSettings | null };
 export async function loadStoreSnapshot(): Promise<StoreSnapshot | null> { try { const response = await fetch("/api/store/catalog", { credentials: "include" }); return response.ok ? await response.json() as StoreSnapshot : null; } catch { return null; } }
+export async function loadStoreSettings(): Promise<StoreSettings | null> { try { const response = await fetch("/api/store/settings", { credentials: "include" }); return response.ok ? await response.json() as StoreSettings : null; } catch { return null; } }
 export async function syncStoreSnapshot(snapshot: { products: Product[]; categories: string[]; settings: StoreSettings }, timeoutMs = 30000): Promise<boolean> {
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
@@ -87,11 +88,12 @@ export async function syncStoreSnapshot(snapshot: { products: Product[]; categor
     window.clearTimeout(timeout);
   }
 }
+export async function syncStoreSettings(settings: StoreSettings): Promise<boolean> { try { const response = await fetch("/api/store/settings", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(settings), signal: AbortSignal.timeout(15000) }); return response.ok; } catch { return false; } }
 export function getProducts() { return readStored<Partial<Product>[]>(PRODUCTS_KEY, products).map(normalizeProduct); }
 export function saveProducts(value: Product[]) { try { localStorage.setItem(PRODUCTS_KEY, JSON.stringify(value)); } catch { localStorage.removeItem(PRODUCTS_KEY); } notifyStoreChange(value); }
 export function getCategories() { return readStored<string[]>(CATEGORIES_KEY, categories); }
 export function saveCategories(value: string[]) { localStorage.setItem(CATEGORIES_KEY, JSON.stringify(value)); notifyStoreChange(); }
-export function getStoreSettings(): StoreSettings { const value = readStored<Partial<StoreSettings>>("nbs-admin-settings", STORE_CONFIG); const storedEmails = Array.isArray(value.adminEmails) ? value.adminEmails : []; return { ...STORE_CONFIG, ...value, adminEmails: Array.from(new Set([...STORE_CONFIG.adminEmails, ...storedEmails].map(emailAddress => emailAddress.trim().toLowerCase()))) }; }
+export function getStoreSettings(): StoreSettings { const value = readStored<Partial<StoreSettings>>("nbs-admin-settings", STORE_CONFIG); const storedEmails = Array.isArray(value.adminEmails) ? value.adminEmails : []; const coverImage = value.coverImage === "/products/1000198435.jpg" ? "" : value.coverImage ?? ""; return { ...STORE_CONFIG, ...value, coverImage, adminEmails: Array.from(new Set([...STORE_CONFIG.adminEmails, ...storedEmails].map(emailAddress => emailAddress.trim().toLowerCase()))) }; }
 export function saveStoreSettings(value: StoreSettings) { localStorage.setItem("nbs-admin-settings", JSON.stringify(value)); notifyStoreChange(); }
 export function useStoreProducts() {
   const [value, setValue] = useState<Product[]>([]);
@@ -105,7 +107,7 @@ export function useStoreCategories() {
 }
 export function useStoreSettings() {
   const [value, setValue] = useState<StoreSettings>(getStoreSettings);
-  useEffect(() => { const refresh = () => setValue(getStoreSettings()); const refreshFromServer = () => void loadStoreSnapshot().then(snapshot => { if (snapshot?.settings) setValue({ ...STORE_CONFIG, ...snapshot.settings, adminEmails: snapshot.settings.adminEmails ?? STORE_CONFIG.adminEmails }); }); refreshFromServer(); const interval = window.setInterval(refreshFromServer, 30000); window.addEventListener("focus", refreshFromServer); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.clearInterval(interval); window.removeEventListener("focus", refreshFromServer); window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
+  useEffect(() => { const refresh = () => setValue(getStoreSettings()); const refreshFromServer = () => void loadStoreSettings().then(settings => { if (settings) setValue({ ...STORE_CONFIG, ...settings, adminEmails: settings.adminEmails ?? STORE_CONFIG.adminEmails }); }); refreshFromServer(); const interval = window.setInterval(refreshFromServer, 30000); window.addEventListener("focus", refreshFromServer); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.clearInterval(interval); window.removeEventListener("focus", refreshFromServer); window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
   return value;
 }
 

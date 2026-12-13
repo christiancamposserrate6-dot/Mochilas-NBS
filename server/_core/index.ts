@@ -29,6 +29,29 @@ async function startServer() {
       res.status(503).json({ products: null, categories: null, settings: null });
     }
   });
+  app.get("/api/store/settings", async (_req, res) => {
+    try {
+      const snapshot = await getStoreSnapshot<{ settings?: Record<string, unknown> }>();
+      res.json(snapshot?.settings ?? null);
+    } catch (error) {
+      console.error("[Store] Failed to read settings:", error);
+      res.status(503).json({ error: "Settings storage unavailable" });
+    }
+  });
+  app.post("/api/store/settings", async (req, res) => {
+    try {
+      const user = await sdk.authenticateRequest(req);
+      if (!user || user.role !== "admin") return res.status(403).json({ error: "Admin access required" });
+      const settings = req.body;
+      if (!settings || typeof settings !== "object" || Array.isArray(settings)) return res.status(400).json({ error: "Invalid settings payload" });
+      const current = await getStoreSnapshot<{ products?: unknown[]; categories?: string[] }>();
+      await saveStoreSnapshot({ products: current?.products ?? [], categories: current?.categories ?? [], settings });
+      res.json({ ok: true });
+    } catch (error) {
+      console.error("[Store] Failed to save settings:", error);
+      res.status(503).json({ error: "Settings storage unavailable" });
+    }
+  });
   app.post("/api/store/catalog", async (req, res) => {
     try {
       const user = await sdk.authenticateRequest(req);

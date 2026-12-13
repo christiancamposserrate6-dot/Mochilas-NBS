@@ -59,7 +59,7 @@ export default function Home() {
           <p>Modelos para el colegio, el día a día y cada aventura.</p>
           <div className="hero-actions"><a href="#catalogo" className="button button-dark">Ver catálogo <ArrowRight size={16} /></a><button className="button button-light" onClick={shareCatalog}><Share2 size={16} /> Compartir catálogo</button></div>
         </div>
-        <div className="simple-hero-image"><img src={settings.coverImage || "/products/1000198435.jpg"} alt="Mochilas NBS" /><span>DISEÑOS QUE VAN CONTIGO</span></div>
+        <div className="simple-hero-image">{settings.coverImage ? <img src={settings.coverImage} alt="Mochilas NBS" /> : <img src="/products/1000198181.jpg" alt="Logo Mochilas NBS" />}<span>DISEÑOS QUE VAN CONTIGO</span></div>
       </section>
 
       <section className="catalog-section simple-catalog" id="catalogo">

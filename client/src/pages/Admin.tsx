@@ -4,7 +4,7 @@ import { Link } from "wouter";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { startLogin } from "@/const";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { Product, ProductOption, StoreSettings, formatPrice, getStoreSettings, loadStoreSnapshot, normalizeProduct, saveCategories, saveProducts, saveStoreSettings, syncStoreSnapshot, useStoreCategories, useStoreProducts } from "@/lib/store";
+import { Product, ProductOption, StoreSettings, formatPrice, getStoreSettings, loadStoreSettings, loadStoreSnapshot, normalizeProduct, saveCategories, saveProducts, saveStoreSettings, syncStoreSettings, syncStoreSnapshot, useStoreCategories, useStoreProducts } from "@/lib/store";
 
 type AdminSection = "products" | "categories" | "settings";
 const emptyOptions: ProductOption[] = [{ id: "mochila", name: "Mochila", price: null }, { id: "lonchera", name: "Lonchera", price: null }, { id: "estuchera", name: "Estuchera", price: null }];
@@ -57,7 +57,7 @@ export default function AdminPage() {
   const [savingCatalog, setSavingCatalog] = useState(false);
   const [saveError, setSaveError] = useState("");
 
-  useEffect(() => { if (!user) return; void loadStoreSnapshot().then(snapshot => { if (!snapshot?.products) void syncStoreSnapshot({ products, categories: categoryList, settings: getStoreSettings() }); }); }, [user]);
+  useEffect(() => { if (!user) return; void loadStoreSnapshot().then(snapshot => { if (!snapshot?.products) void syncStoreSnapshot({ products, categories: categoryList, settings: getStoreSettings() }); }); void loadStoreSettings().then(settings => { if (!settings) return; setBusinessName(settings.businessName); setWhatsapp(settings.whatsapp); setEmail(settings.email); setInstagram(settings.instagram); setCoverImage(settings.coverImage); setAdminEmails(settings.adminEmails); }); }, [user]);
 
   const openNewProduct = () => { setEditingProduct(null); setCreating(true); setForm(emptyForm()); };
   const openEditProduct = (product: Product) => { setCreating(false); setEditingProduct(product); setForm({ ...product, colors: product.colors ?? [], options: product.options.map(option => ({ ...option })) }); };
@@ -82,7 +82,7 @@ export default function AdminPage() {
   const saveCategory = () => { const value = newCategory.trim(); if (!value || value === "Todos") return; let nextCategories = categoryList; let nextProducts = products; if (editingCategory) { if (categoryList.some(item => item !== editingCategory && item.toLowerCase() === value.toLowerCase())) return; nextCategories = categoryList.map(item => item === editingCategory ? value : item); nextProducts = products.map(product => product.category === editingCategory ? { ...product, category: value } : product); saveCategories(nextCategories); saveProducts(nextProducts); } else { if (categoryList.some(item => item.toLowerCase() === value.toLowerCase())) return; nextCategories = [...categoryList, value]; saveCategories(nextCategories); } setSavingCatalog(false); setSaveError(""); setNewCategory(""); setEditingCategory(null); window.setTimeout(() => { void syncStoreSnapshot({ products: nextProducts, categories: nextCategories, settings: getStoreSettings() }).then(ok => { if (!ok) setSaveError("La categoría se guardó en este dispositivo, pero la sincronización tardó demasiado o falló."); }); }, 0); };
   const editCategory = (category: string) => { setEditingCategory(category); setNewCategory(category); };
   const deleteCategory = (category: string) => { if (category === "Todos") return; if (window.confirm(`¿Eliminar la categoría ${category}?`)) { const nextCategories = categoryList.filter(item => item !== category); saveCategories(nextCategories); void syncStoreSnapshot({ products, categories: nextCategories, settings: getStoreSettings() }); } };
-  const saveSettings = () => { const settings: StoreSettings = { businessName, whatsapp, email, instagram, coverImage, adminEmails }; saveStoreSettings(settings); void syncStoreSnapshot({ products, categories: categoryList, settings }); setSaved(true); window.setTimeout(() => setSaved(false), 2200); };
+  const saveSettings = () => { const settings: StoreSettings = { businessName, whatsapp, email, instagram, coverImage, adminEmails }; saveStoreSettings(settings); setSaveError(""); void syncStoreSettings(settings).then(ok => { if (ok) { setSaved(true); window.setTimeout(() => setSaved(false), 2200); } else setSaveError("Se guardó en este dispositivo, pero no se pudo actualizar la tienda pública. Revisa tu sesión o conexión e inténtalo nuevamente."); }); };
   const addAdminEmail = () => { const normalized = newAdminEmail.trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized) || adminEmails.includes(normalized)) return; setAdminEmails([...adminEmails, normalized]); setNewAdminEmail(""); };
   const removeAdminEmail = (value: string) => setAdminEmails(adminEmails.filter(emailAddress => emailAddress !== value));
 
