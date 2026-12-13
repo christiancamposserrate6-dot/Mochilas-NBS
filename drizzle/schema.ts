@@ -1,4 +1,4 @@
-import { int, mediumtext, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import { int, longtext, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -27,7 +27,7 @@ export type InsertUser = typeof users.$inferInsert;
 
 export const storeData = mysqlTable("storeData", {
   id: int("id").primaryKey(),
-  payload: mediumtext("payload").notNull(),
+  payload: longtext("payload").notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 

@@ -22,8 +22,8 @@ const compactDataUrl = (source: string) => new Promise<string>(resolve => {
       canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height);
       return canvas.toDataURL("image/jpeg", quality);
     };
-    const first = render(700, 0.48);
-    resolve(first.length <= 140000 ? first : render(480, 0.32));
+    const first = render(640, 0.44);
+    resolve(first.length <= 100000 ? first : render(360, 0.26));
   };
   image.onerror = () => resolve(source);
   image.src = source;

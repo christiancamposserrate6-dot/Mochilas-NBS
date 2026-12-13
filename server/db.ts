@@ -1,9 +1,10 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, storeData, users } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
+let storeDataCapacityReady = false;
 
 // Lazily create the drizzle instance so local tooling can run without a DB.
 export async function getDb() {
@@ -99,6 +100,14 @@ export async function getStoreSnapshot<T = unknown>(): Promise<T | null> {
 export async function saveStoreSnapshot(payload: unknown): Promise<void> {
   const db = await getDb();
   if (!db) throw new Error("Database is not available");
+  if (!storeDataCapacityReady) {
+    try {
+      await db.execute(sql`ALTER TABLE \`storeData\` MODIFY COLUMN \`payload\` LONGTEXT NOT NULL`);
+      storeDataCapacityReady = true;
+    } catch (error) {
+      console.warn("[Database] Could not expand storeData payload capacity:", error);
+    }
+  }
   const current = await getStoreSnapshot<{ products?: Array<Record<string, unknown>> }>();
   const incoming = payload as { products?: Array<Record<string, unknown>> };
   const currentProducts = Array.isArray(current?.products) ? current.products : [];

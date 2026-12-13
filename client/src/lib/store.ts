@@ -75,7 +75,7 @@ function readStored<T>(key: string, fallback: T): T {
 function notifyStoreChange(detail?: Product[]) { window.dispatchEvent(new CustomEvent(UPDATE_EVENT, { detail: detail ? { products: detail } : undefined })); }
 type StoreSnapshot = { products: Product[] | null; categories: string[] | null; settings: StoreSettings | null };
 export async function loadStoreSnapshot(): Promise<StoreSnapshot | null> { try { const response = await fetch("/api/store/catalog", { credentials: "include" }); return response.ok ? await response.json() as StoreSnapshot : null; } catch { return null; } }
-export async function syncStoreSnapshot(snapshot: { products: Product[]; categories: string[]; settings: StoreSettings }, timeoutMs = 12000): Promise<boolean> {
+export async function syncStoreSnapshot(snapshot: { products: Product[]; categories: string[]; settings: StoreSettings }, timeoutMs = 30000): Promise<boolean> {
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
