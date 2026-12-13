@@ -10,7 +10,7 @@
   "background_color": "#f8f8f3",
   "theme_color": "#29b7ad",
   "icons": [
-    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "/icons/nbs-logo-192-v2.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icons/nbs-logo-512-v2.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]
 }

@@ -1,5 +1,5 @@
-const CACHE_NAME = "nbs-shell-v4";
-const APP_SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
+const CACHE_NAME = "nbs-shell-v5-logo";
+const APP_SHELL = ["/", "/manifest.webmanifest", "/icons/nbs-logo-192-v2.png", "/icons/nbs-logo-512-v2.png"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
