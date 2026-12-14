@@ -353,6 +353,35 @@ a { color: inherit; text-decoration: none; }
   .simple-footer { align-items: flex-start; flex-direction: column; padding: 28px 18px 34px; }
 }
 
+/* Infantil: paleta inspirada en el logo NBS Collection del producto Niños. */
+.store-shell--infantil { --infantil-magenta: #c21b8d; --infantil-orange: #f28b16; --infantil-green: #65bc45; --infantil-blue: #13aabb; --infantil-purple: #6d4696; --primary: var(--infantil-blue); background: #fffafc; }
+.store-shell--infantil .site-header { background: rgba(255,250,252,.93); border-bottom-color: rgba(194,27,141,.14); }
+.store-shell--infantil .wordmark-dot, .store-shell--infantil .footer-logo span { color: var(--infantil-magenta); }
+.store-shell--infantil .install-app-link, .store-shell--infantil .eyebrow, .store-shell--infantil .product-category { color: var(--infantil-magenta); }
+.store-shell--infantil .cart-button span { background: var(--infantil-purple); }
+.store-shell--infantil .simple-hero { position: relative; }
+.store-shell--infantil .simple-hero::before { content: ""; position: absolute; z-index: -1; width: 210px; height: 210px; left: -90px; top: 42px; border-radius: 50%; background: rgba(242,139,22,.12); }
+.store-shell--infantil .simple-hero-copy h1 em { color: var(--infantil-magenta); }
+.store-shell--infantil .simple-hero-copy p { color: #765d70; }
+.store-shell--infantil .simple-hero-image { background: linear-gradient(135deg, #ffe9f5 0%, #e7f8f4 52%, #fff3df 100%); box-shadow: 0 12px 28px rgba(194,27,141,.1); }
+.store-shell--infantil .simple-hero-image img { object-fit: contain; padding: 28px; background: rgba(255,255,255,.55); }
+.store-shell--infantil .simple-hero-image > span { color: var(--infantil-purple); }
+.store-shell--infantil .button-dark { background: var(--infantil-purple); }
+.store-shell--infantil .button-dark:hover { background: var(--infantil-magenta); }
+.store-shell--infantil .button-light { color: var(--infantil-purple); border: 1px solid rgba(109,70,150,.18); }
+.store-shell--infantil .category-scroll button.active { color: var(--infantil-purple); border-bottom-color: var(--infantil-magenta); }
+.store-shell--infantil .filter-toggle.active { color: var(--infantil-magenta); }
+.store-shell--infantil .filter-panel button.active svg { color: var(--infantil-magenta); }
+.store-shell--infantil .product-image-wrap { background: #fff0f7; box-shadow: 0 6px 18px rgba(194,27,141,.07); }
+.store-shell--infantil .product-card:nth-child(3n + 2) .product-image-wrap { background: #fff4e7; }
+.store-shell--infantil .product-card:nth-child(3n + 3) .product-image-wrap { background: #eaf8f2; }
+.store-shell--infantil .product-arrow, .store-shell--infantil .quick-add { background: var(--infantil-magenta); }
+.store-shell--infantil .product-meta h3 a:hover { color: var(--infantil-magenta); }
+.store-shell--infantil .simple-footer { border-top-color: rgba(194,27,141,.16); }
+@media (max-width: 640px) {
+  .store-shell--infantil .simple-hero-image img { padding: 18px; }
+}
+
 .option-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; margin-top: 27px; margin-bottom: 10px; }
 .option-heading strong { font-size: 13px; }
 .option-heading span { color: #85918c; font-size: 10px; }
