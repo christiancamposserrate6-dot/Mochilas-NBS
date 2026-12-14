@@ -1,4 +1,4 @@
-const CACHE_NAME = "nbs-shell-v6-logo-manifest";
+const CACHE_NAME = "nbs-shell-v7-infantil-theme";
 const APP_SHELL = ["/", "/manifest-v2.webmanifest", "/icons/nbs-logo-192-v2.png", "/icons/nbs-logo-512-v2.png"];
 
 self.addEventListener("install", event => {
