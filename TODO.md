@@ -10,18 +10,19 @@
 - El catálogo permite buscar por texto, filtrar por categoría y ordenar por novedades o precio.
 - Las tarjetas muestran fotografía protagonista, nombre, precio o estado pendiente de confirmar y acceso a detalles.
 - Cada producto tiene una página individual con fotografía grande, miniaturas, descripción breve, disponibilidad, selector de cantidad, agregar al carrito y recomendaciones.
+- Cada producto admite venta por unidad, por 3 unidades, por media docena, por docena o por una cantidad personalizada; la modalidad se muestra junto al precio en la tarjeta y la ficha.
 - Las imágenes reales adjuntas se utilizan sin deformar los productos y se diferencian las fotos grupales de los productos individuales.
 
 ## Carrito y pedido por WhatsApp
 - El carrito permite agregar productos, eliminar productos, cambiar cantidades, visualizar fotografías y calcular subtotales y total.
 - El cliente puede revisar el pedido antes de enviarlo.
-- La tienda prepara un mensaje organizado con producto, cantidad, precio unitario, subtotal y total para WhatsApp.
+- La tienda prepara un mensaje organizado con producto, modalidad, cantidad de paquetes, precio del paquete, subtotal y total para WhatsApp.
 - El número de WhatsApp no se inventa: permanece configurable/pendiente hasta que el propietario lo confirme.
 
 ## Persistencia y administración
 - El proyecto conserva infraestructura de servidor y base de datos para persistir catálogo y configuración.
 - Las categorías iniciales son editables como datos del catálogo.
-- El panel administrativo privado con autenticación, edición de productos, fotografías, categorías, portada, logos, contacto y WhatsApp queda preparado como siguiente módulo de operación; no se presenta como funcionalidad terminada si todavía no está conectada.
+- El panel administrativo privado con autenticación permite editar productos, fotografías, modalidad de venta, categorías, portada, contacto, WhatsApp y administradores autorizados, además de generar el catálogo PDF.
 
 ## Calidad
 - Las rutas públicas principales están declaradas en `public/manus-routes.json`.

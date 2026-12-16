@@ -8,6 +8,23 @@ export type ProductOption = {
   price: number | null;
 };
 
+export type SaleMode = "unit" | "three" | "half-dozen" | "dozen" | "custom";
+
+export const saleModeLabels: Record<SaleMode, string> = {
+  unit: "Por unidad",
+  three: "Por 3 unidades",
+  "half-dozen": "Por media docena (6)",
+  dozen: "Por docena (12)",
+  custom: "Cantidad personalizada",
+};
+
+const saleModeQuantities: Record<Exclude<SaleMode, "custom">, number> = {
+  unit: 1,
+  three: 3,
+  "half-dozen": 6,
+  dozen: 12,
+};
+
 export type Product = {
   id: string;
   slug: string;
@@ -23,6 +40,8 @@ export type Product = {
   price: number | null;
   available: boolean;
   options: ProductOption[];
+  saleMode: SaleMode;
+  saleQuantity: number;
 };
 
 export const STORE_CONFIG = { businessName: "Mochilas NBS", whatsapp: "", email: "", instagram: "", coverImage: "", adminEmails: ["christiancamposserrate6@gmail.com"] };
@@ -38,8 +57,8 @@ const setOptions: ProductOption[] = [
 ];
 
 export const products: Product[] = [
-  { id: "layu-set", slug: "set-layu-escolar", name: "Set LaYu escolar", category: "Sets escolares", collection: "NBS Collection", description: "Set escolar LaYu con mochila, mochila con ruedas, loncheras y estuches a juego.", image: "/products/1000198435.jpg", gallery: ["/products/1000198435.jpg"], colors: [], badge: "Nuevo", featured: true, price: null, available: true, options: setOptions },
-  { id: "nbs-lavanda-set", slug: "set-nbs-collection-lavanda", name: "Set NBS Collection Lavanda", category: "Mochilas", collection: "NBS Collection", description: "Set NBS Collection en lavanda con mochila, bolso y accesorios coordinados.", image: "/products/1000198256.jpg", gallery: ["/products/1000198256.jpg"], colors: ["Lavanda"], badge: "NBS Collection", featured: true, price: null, available: true, options: setOptions },
+  { id: "layu-set", slug: "set-layu-escolar", name: "Set LaYu escolar", category: "Sets escolares", collection: "NBS Collection", description: "Set escolar LaYu con mochila, mochila con ruedas, loncheras y estuches a juego.", image: "/products/1000198435.jpg", gallery: ["/products/1000198435.jpg"], colors: [], badge: "Nuevo", featured: true, price: null, available: true, options: setOptions, saleMode: "unit", saleQuantity: 1 },
+  { id: "nbs-lavanda-set", slug: "set-nbs-collection-lavanda", name: "Set NBS Collection Lavanda", category: "Mochilas", collection: "NBS Collection", description: "Set NBS Collection en lavanda con mochila, bolso y accesorios coordinados.", image: "/products/1000198256.jpg", gallery: ["/products/1000198256.jpg"], colors: ["Lavanda"], badge: "NBS Collection", featured: true, price: null, available: true, options: setOptions, saleMode: "unit", saleQuantity: 1 },
 ];
 
 const fallbackProductOption = (product: Partial<Product>): ProductOption => ({ id: `${String(product.id ?? "product")}-unit`, name: "Producto", price: typeof product.price === "number" ? product.price : null });
@@ -63,6 +82,8 @@ export function normalizeProduct(raw: Partial<Product>): Product {
     price: typeof raw.price === "number" && Number.isFinite(raw.price) ? raw.price : null,
     available: raw.available !== false,
     options: options.length ? options : [fallbackProductOption(raw)],
+    saleMode: raw.saleMode === "three" || raw.saleMode === "half-dozen" || raw.saleMode === "dozen" || raw.saleMode === "custom" ? raw.saleMode : "unit",
+    saleQuantity: Math.max(1, Math.round(typeof raw.saleQuantity === "number" && Number.isFinite(raw.saleQuantity) ? raw.saleQuantity : saleModeQuantities[raw.saleMode === "three" || raw.saleMode === "half-dozen" || raw.saleMode === "dozen" ? raw.saleMode : "unit"])),
   };
 }
 
@@ -114,4 +135,16 @@ export function useStoreSettings() {
 export function formatPrice(price: number | null) {
   if (price === null) return "Precio por confirmar";
   return `Bs ${new Intl.NumberFormat("es-BO", { maximumFractionDigits: 0 }).format(price)}`;
+}
+
+export function getSaleQuantity(product: Pick<Product, "saleMode" | "saleQuantity">) {
+  return product.saleMode === "custom" ? Math.max(1, product.saleQuantity) : saleModeQuantities[product.saleMode];
+}
+
+export function formatSaleMethod(product: Pick<Product, "saleMode" | "saleQuantity">) {
+  const quantity = getSaleQuantity(product);
+  if (quantity === 1) return "Venta por unidad";
+  if (product.saleMode === "half-dozen") return "Venta por media docena (6 unidades)";
+  if (product.saleMode === "dozen") return "Venta por docena (12 unidades)";
+  return `Venta por ${quantity} unidades`;
 }
