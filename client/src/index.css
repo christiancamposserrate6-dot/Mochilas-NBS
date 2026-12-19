@@ -541,6 +541,11 @@ a { color: inherit; text-decoration: none; }
 .admin-product-form small { color: #84918b; font-size: 10px; font-weight: 400; letter-spacing: 0; text-transform: none; }
 .admin-sale-method { display: grid; gap: 10px; padding: 14px; border: 1px solid #dbe4df; border-radius: 12px; background: #f7fbf9; }
 .admin-sale-method > label { margin: 0; }
+.admin-sale-row { display: grid; grid-template-columns: 110px minmax(150px, 1fr) minmax(150px, 1fr) 30px; align-items: end; gap: 8px; padding: 10px; border: 1px solid #e2eae6; border-radius: 10px; background: #fff; }
+.admin-sale-row label { margin: 0; }
+.admin-sale-row > strong { padding-bottom: 12px; color: #168f88; font-size: 10px; line-height: 1.2; text-transform: uppercase; }
+.admin-sale-row .admin-icon-action { margin-bottom: 5px; }
+.admin-sale-row .admin-icon-action:disabled { cursor: not-allowed; opacity: .35; }
 .admin-sale-preview { padding-top: 2px; color: #168f88 !important; }
 .admin-sale-preview strong { font-weight: 800; }
 .admin-colors-editor { display: grid; gap: 9px; color: #60706a; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
@@ -553,4 +558,4 @@ a { color: inherit; text-decoration: none; }
 .admin-form-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 5px; }
 .admin-category-list span { display: inline-flex; align-items: center; gap: 7px; }
 .admin-category-list button { width: 17px; height: 17px; display: grid; place-items: center; border-radius: 50%; color: #6d7c75; background: rgba(255,255,255,.75); }
-@media (max-width: 640px) { .admin-product-row { flex-wrap: wrap; } .admin-product-row > div { flex: 1 1 calc(100% - 70px); } .admin-product-row > a { margin-left: auto; } .admin-form-actions { flex-direction: column; } .admin-form-actions .button { width: 100%; } }
+@media (max-width: 640px) { .admin-product-row { flex-wrap: wrap; } .admin-product-row > div { flex: 1 1 calc(100% - 70px); } .admin-product-row > a { margin-left: auto; } .admin-form-actions { flex-direction: column; } .admin-form-actions .button { width: 100%; } .admin-sale-row { grid-template-columns: 1fr 1fr 30px; } .admin-sale-row > strong { grid-column: 1 / -1; padding: 2px 0 0; } .admin-sale-row .admin-icon-action { grid-column: 3; grid-row: 1; } }

@@ -8,6 +8,12 @@ export type ProductOption = {
   price: number | null;
 };
 
+export type SaleMethod = {
+  id: string;
+  quantity: number;
+  price: number | null;
+};
+
 export type SaleMode = "unit" | "three" | "half-dozen" | "dozen" | "custom";
 
 export const saleModeLabels: Record<SaleMode, string> = {
@@ -40,6 +46,7 @@ export type Product = {
   price: number | null;
   available: boolean;
   options: ProductOption[];
+  saleMethods: SaleMethod[];
   saleMode: SaleMode;
   saleQuantity: number;
 };
@@ -57,8 +64,8 @@ const setOptions: ProductOption[] = [
 ];
 
 export const products: Product[] = [
-  { id: "layu-set", slug: "set-layu-escolar", name: "Set LaYu escolar", category: "Sets escolares", collection: "NBS Collection", description: "Set escolar LaYu con mochila, mochila con ruedas, loncheras y estuches a juego.", image: "/products/1000198435.jpg", gallery: ["/products/1000198435.jpg"], colors: [], badge: "Nuevo", featured: true, price: null, available: true, options: setOptions, saleMode: "unit", saleQuantity: 1 },
-  { id: "nbs-lavanda-set", slug: "set-nbs-collection-lavanda", name: "Set NBS Collection Lavanda", category: "Mochilas", collection: "NBS Collection", description: "Set NBS Collection en lavanda con mochila, bolso y accesorios coordinados.", image: "/products/1000198256.jpg", gallery: ["/products/1000198256.jpg"], colors: ["Lavanda"], badge: "NBS Collection", featured: true, price: null, available: true, options: setOptions, saleMode: "unit", saleQuantity: 1 },
+  { id: "layu-set", slug: "set-layu-escolar", name: "Set LaYu escolar", category: "Sets escolares", collection: "NBS Collection", description: "Set escolar LaYu con mochila, mochila con ruedas, loncheras y estuches a juego.", image: "/products/1000198435.jpg", gallery: ["/products/1000198435.jpg"], colors: [], badge: "Nuevo", featured: true, price: null, available: true, options: setOptions, saleMethods: [{ id: "sale-unit", quantity: 1, price: null }], saleMode: "unit", saleQuantity: 1 },
+  { id: "nbs-lavanda-set", slug: "set-nbs-collection-lavanda", name: "Set NBS Collection Lavanda", category: "Mochilas", collection: "NBS Collection", description: "Set NBS Collection en lavanda con mochila, bolso y accesorios coordinados.", image: "/products/1000198256.jpg", gallery: ["/products/1000198256.jpg"], colors: ["Lavanda"], badge: "NBS Collection", featured: true, price: null, available: true, options: setOptions, saleMethods: [{ id: "sale-unit", quantity: 1, price: null }], saleMode: "unit", saleQuantity: 1 },
 ];
 
 const fallbackProductOption = (product: Partial<Product>): ProductOption => ({ id: `${String(product.id ?? "product")}-unit`, name: "Producto", price: typeof product.price === "number" ? product.price : null });
@@ -67,6 +74,16 @@ export function normalizeProduct(raw: Partial<Product>): Product {
   const gallery = Array.isArray(raw.gallery) ? raw.gallery.filter((item): item is string => typeof item === "string" && Boolean(item.trim())) : [];
   const rawOptions = Array.isArray(raw.options) ? raw.options : [];
   const options = rawOptions.map((option, index) => ({ id: typeof option?.id === "string" && option.id ? option.id : `option-${index + 1}`, name: typeof option?.name === "string" ? option.name.trim() : "", price: typeof option?.price === "number" && Number.isFinite(option.price) ? option.price : null })).filter(option => option.name);
+  const legacyMode = raw.saleMode === "three" || raw.saleMode === "half-dozen" || raw.saleMode === "dozen" || raw.saleMode === "custom" ? raw.saleMode : "unit";
+  const legacyQuantity = Math.max(1, Math.round(typeof raw.saleQuantity === "number" && Number.isFinite(raw.saleQuantity) ? raw.saleQuantity : saleModeQuantities[legacyMode === "custom" ? "unit" : legacyMode]));
+  const rawSaleMethods = Array.isArray(raw.saleMethods) ? raw.saleMethods : [];
+  const saleMethods = rawSaleMethods.map((method, index) => ({
+    id: typeof method?.id === "string" && method.id ? method.id : `sale-${index + 1}`,
+    quantity: Math.max(1, Math.round(typeof method?.quantity === "number" && Number.isFinite(method.quantity) ? method.quantity : 1)),
+    price: typeof method?.price === "number" && Number.isFinite(method.price) ? method.price : null,
+  }));
+  const normalizedSaleMethods = saleMethods.length ? saleMethods : [{ id: `sale-${legacyQuantity}`, quantity: legacyQuantity, price: typeof raw.price === "number" && Number.isFinite(raw.price) ? raw.price : null }];
+  const firstSaleMethod = normalizedSaleMethods[0];
   return {
     id: typeof raw.id === "string" && raw.id ? raw.id : `product-${Date.now()}`,
     slug: typeof raw.slug === "string" && raw.slug ? raw.slug : String(raw.name ?? "producto").toLowerCase().trim().replace(/[^a-z0-9áéíóúñü]+/gi, "-").replace(/^-|-$/g, ""),
@@ -79,11 +96,12 @@ export function normalizeProduct(raw: Partial<Product>): Product {
     colors: Array.isArray(raw.colors) ? raw.colors.filter((color): color is string => typeof color === "string" && Boolean(color.trim())) : [],
     badge: typeof raw.badge === "string" ? raw.badge : undefined,
     featured: Boolean(raw.featured),
-    price: typeof raw.price === "number" && Number.isFinite(raw.price) ? raw.price : null,
+    price: firstSaleMethod.price,
     available: raw.available !== false,
     options: options.length ? options : [fallbackProductOption(raw)],
-    saleMode: raw.saleMode === "three" || raw.saleMode === "half-dozen" || raw.saleMode === "dozen" || raw.saleMode === "custom" ? raw.saleMode : "unit",
-    saleQuantity: Math.max(1, Math.round(typeof raw.saleQuantity === "number" && Number.isFinite(raw.saleQuantity) ? raw.saleQuantity : saleModeQuantities[raw.saleMode === "three" || raw.saleMode === "half-dozen" || raw.saleMode === "dozen" ? raw.saleMode : "unit"])),
+    saleMethods: normalizedSaleMethods,
+    saleMode: legacyMode,
+    saleQuantity: firstSaleMethod.quantity,
   };
 }
 
@@ -147,4 +165,16 @@ export function formatSaleMethod(product: Pick<Product, "saleMode" | "saleQuanti
   if (product.saleMode === "half-dozen") return "Venta por media docena (6 unidades)";
   if (product.saleMode === "dozen") return "Venta por docena (12 unidades)";
   return `Venta por ${quantity} unidades`;
+}
+
+export function formatSaleMethodQuantity(quantity: number) {
+  const normalized = Math.max(1, Math.round(quantity));
+  if (normalized === 1) return "Venta por unidad";
+  if (normalized === 6) return "Venta por media docena (6 unidades)";
+  if (normalized === 12) return "Venta por docena (12 unidades)";
+  return `Venta por ${normalized} unidades`;
+}
+
+export function formatSaleMethods(product: Pick<Product, "saleMethods" | "saleMode" | "saleQuantity">) {
+  return product.saleMethods.length > 1 ? `${product.saleMethods.length} métodos disponibles` : formatSaleMethod(product);
 }

@@ -10,11 +10,13 @@
 
 ## Productos y precios
 
-- Cada producto puede configurarse individualmente para venderse por unidad, por 3 unidades, por media docena, por docena o por una cantidad personalizada.
-- El precio guardado en el producto corresponde al paquete o cantidad seleccionada, no se debe presentar engañosamente como precio unitario.
-- Los productos antiguos sin modalidad explícita se normalizan como venta por unidad.
-- La modalidad debe mostrarse en la tarjeta, ficha, carrito y texto del pedido de WhatsApp.
-- La cantidad elegida en el carrito representa paquetes o ventas de la modalidad configurada.
+- Cada producto puede tener uno o varios métodos de venta. Cada método guarda su propia cantidad de unidades y su propio precio; por ejemplo, un mismo producto puede ofrecer media docena y docena.
+- El panel debe permitir añadir, editar y eliminar métodos de venta por producto, incluyendo cantidades personalizadas y precios por confirmar.
+- En la ficha pública el cliente debe elegir uno de los métodos disponibles antes de agregar el producto al carrito.
+- El precio mostrado corresponde al método seleccionado, no se debe presentar engañosamente como precio unitario.
+- Los productos antiguos sin métodos explícitos se normalizan como venta por unidad.
+- La modalidad y el precio elegido deben conservarse en la tarjeta, ficha, carrito y texto del pedido de WhatsApp.
+- La cantidad elegida en el carrito representa paquetes o ventas del método seleccionado.
 
 ## Panel administrativo
 

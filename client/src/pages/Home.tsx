@@ -35,12 +35,13 @@ export default function Home() {
     return [...result].sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
   }, [category, search, sort, products]);
 
-  const addToCart = (product: Product) => {
+  const addToCart = (product: Product, method = product.saleMethods[0]) => {
+    const cartProduct = { ...product, price: method?.price ?? product.price, saleMethods: method ? [method] : product.saleMethods };
     setCart(current => {
-      const found = current.find(item => item.product.id === product.id);
+      const found = current.find(item => item.product.id === cartProduct.id && item.saleMethod.id === method?.id);
       return found
-        ? current.map(item => item.product.id === product.id ? { ...item, quantity: item.quantity + 1 } : item)
-        : [...current, { product, quantity: 1 }];
+        ? current.map(item => item.product.id === cartProduct.id && item.saleMethod.id === method?.id ? { ...item, quantity: item.quantity + 1 } : item)
+        : [...current, { product: cartProduct, saleMethod: method ?? cartProduct.saleMethods[0], quantity: 1 }];
     });
     setCartOpen(true);
   };
