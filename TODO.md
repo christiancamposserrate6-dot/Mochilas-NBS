@@ -10,7 +10,7 @@
 - El catálogo permite buscar por texto, filtrar por categoría y ordenar por novedades o precio.
 - Las tarjetas muestran fotografía protagonista, nombre, precio o estado pendiente de confirmar y acceso a detalles.
 - Cada producto tiene una página individual con fotografía grande, miniaturas, descripción breve, disponibilidad, selector de cantidad, agregar al carrito y recomendaciones.
-- Cada producto admite uno o varios métodos de venta; cada método guarda su cantidad y precio independiente, y la ficha permite elegirlo antes de agregar al carrito.
+- Cada producto admite uno o varios métodos de venta por unidad, por mayor, por set o por pack; mayor muestra unidades y pack muestra sets entre paréntesis, y la ficha permite elegirlo antes de agregar al carrito.
 - Las imágenes reales adjuntas se utilizan sin deformar los productos y se diferencian las fotos grupales de los productos individuales.
 
 ## Carrito y pedido por WhatsApp

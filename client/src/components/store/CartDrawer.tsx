@@ -9,7 +9,7 @@ export default function CartDrawer({ open, items, onClose, onUpdate, onRemove }:
   const total = items.reduce((sum, item) => sum + (item.saleMethod.price ?? 0) * item.quantity, 0);
   const message = [
     `Hola, quiero realizar este pedido en ${settings.businessName}:`,
-    ...items.map(({ product, saleMethod, quantity }) => `• ${product.name} | ${formatSaleMethodQuantity(saleMethod.quantity)} | Paquetes: ${quantity} | Precio del método: ${formatPrice(saleMethod.price)} | Subtotal: ${saleMethod.price === null ? "Por confirmar" : formatPrice(saleMethod.price * quantity)}`),
+    ...items.map(({ product, saleMethod, quantity }) => `• ${product.name} | ${formatSaleMethodQuantity(saleMethod)} | Cantidad solicitada: ${quantity} | Precio del método: ${formatPrice(saleMethod.price)} | Subtotal: ${saleMethod.price === null ? "Por confirmar" : formatPrice(saleMethod.price * quantity)}`),
     `Total: ${hasPendingPrice ? "Por confirmar" : formatPrice(total)}`,
   ].join("\n");
   const whatsappUrl = settings.whatsapp ? `https://wa.me/${settings.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(message)}` : "";
@@ -21,7 +21,7 @@ export default function CartDrawer({ open, items, onClose, onUpdate, onRemove }:
       {items.length === 0 ? <div className="empty-cart"><div className="empty-bag">NBS</div><h3>Tu carrito está vacío</h3><p>Explora las colecciones y guarda tus favoritos aquí.</p><button className="button button-dark" onClick={onClose}>Ver catálogo</button></div> : <>
         <div className="cart-items">{items.map(({ product, saleMethod, quantity }) => <div className="cart-item" key={`${product.id}-${saleMethod.id}`}>
           <img src={product.image} alt={product.name} />
-          <div className="cart-item-info"><div className="cart-item-top"><div><strong>{product.name}</strong><span>{formatPrice(saleMethod.price)}</span><small>{formatSaleMethodQuantity(saleMethod.quantity)}</small></div><button className="remove-button" onClick={() => onRemove(product.id)} aria-label={`Eliminar ${product.name}`}><Trash2 size={16} /></button></div>
+          <div className="cart-item-info"><div className="cart-item-top"><div><strong>{product.name}</strong><span>{formatPrice(saleMethod.price)}</span><small>{formatSaleMethodQuantity(saleMethod)}</small></div><button className="remove-button" onClick={() => onRemove(product.id)} aria-label={`Eliminar ${product.name}`}><Trash2 size={16} /></button></div>
             <div className="quantity-control"><button onClick={() => onUpdate(product.id, quantity - 1)} aria-label="Disminuir cantidad"><Minus size={14} /></button><span>{quantity}</span><button onClick={() => onUpdate(product.id, quantity + 1)} aria-label="Aumentar cantidad"><Plus size={14} /></button></div>
           </div>
         </div>)}</div>

@@ -10,9 +10,12 @@ export type ProductOption = {
 
 export type SaleMethod = {
   id: string;
+  type: SaleMethodType;
   quantity: number;
   price: number | null;
 };
+
+export type SaleMethodType = "unit" | "wholesale" | "set" | "pack";
 
 export type SaleMode = "unit" | "three" | "half-dozen" | "dozen" | "custom";
 
@@ -64,8 +67,8 @@ const setOptions: ProductOption[] = [
 ];
 
 export const products: Product[] = [
-  { id: "layu-set", slug: "set-layu-escolar", name: "Set LaYu escolar", category: "Sets escolares", collection: "NBS Collection", description: "Set escolar LaYu con mochila, mochila con ruedas, loncheras y estuches a juego.", image: "/products/1000198435.jpg", gallery: ["/products/1000198435.jpg"], colors: [], badge: "Nuevo", featured: true, price: null, available: true, options: setOptions, saleMethods: [{ id: "sale-unit", quantity: 1, price: null }], saleMode: "unit", saleQuantity: 1 },
-  { id: "nbs-lavanda-set", slug: "set-nbs-collection-lavanda", name: "Set NBS Collection Lavanda", category: "Mochilas", collection: "NBS Collection", description: "Set NBS Collection en lavanda con mochila, bolso y accesorios coordinados.", image: "/products/1000198256.jpg", gallery: ["/products/1000198256.jpg"], colors: ["Lavanda"], badge: "NBS Collection", featured: true, price: null, available: true, options: setOptions, saleMethods: [{ id: "sale-unit", quantity: 1, price: null }], saleMode: "unit", saleQuantity: 1 },
+  { id: "layu-set", slug: "set-layu-escolar", name: "Set LaYu escolar", category: "Sets escolares", collection: "NBS Collection", description: "Set escolar LaYu con mochila, mochila con ruedas, loncheras y estuches a juego.", image: "/products/1000198435.jpg", gallery: ["/products/1000198435.jpg"], colors: [], badge: "Nuevo", featured: true, price: null, available: true, options: setOptions, saleMethods: [{ id: "sale-unit", type: "unit", quantity: 1, price: null }], saleMode: "unit", saleQuantity: 1 },
+  { id: "nbs-lavanda-set", slug: "set-nbs-collection-lavanda", name: "Set NBS Collection Lavanda", category: "Mochilas", collection: "NBS Collection", description: "Set NBS Collection en lavanda con mochila, bolso y accesorios coordinados.", image: "/products/1000198256.jpg", gallery: ["/products/1000198256.jpg"], colors: ["Lavanda"], badge: "NBS Collection", featured: true, price: null, available: true, options: setOptions, saleMethods: [{ id: "sale-unit", type: "unit", quantity: 1, price: null }], saleMode: "unit", saleQuantity: 1 },
 ];
 
 const fallbackProductOption = (product: Partial<Product>): ProductOption => ({ id: `${String(product.id ?? "product")}-unit`, name: "Producto", price: typeof product.price === "number" ? product.price : null });
@@ -77,12 +80,13 @@ export function normalizeProduct(raw: Partial<Product>): Product {
   const legacyMode = raw.saleMode === "three" || raw.saleMode === "half-dozen" || raw.saleMode === "dozen" || raw.saleMode === "custom" ? raw.saleMode : "unit";
   const legacyQuantity = Math.max(1, Math.round(typeof raw.saleQuantity === "number" && Number.isFinite(raw.saleQuantity) ? raw.saleQuantity : saleModeQuantities[legacyMode === "custom" ? "unit" : legacyMode]));
   const rawSaleMethods = Array.isArray(raw.saleMethods) ? raw.saleMethods : [];
-  const saleMethods = rawSaleMethods.map((method, index) => ({
+  const saleMethods: SaleMethod[] = rawSaleMethods.map((method, index) => ({
     id: typeof method?.id === "string" && method.id ? method.id : `sale-${index + 1}`,
+    type: (method?.type === "wholesale" || method?.type === "set" || method?.type === "pack" ? method.type : (typeof method?.quantity === "number" && method.quantity > 1 ? "wholesale" : "unit")) as SaleMethodType,
     quantity: Math.max(1, Math.round(typeof method?.quantity === "number" && Number.isFinite(method.quantity) ? method.quantity : 1)),
     price: typeof method?.price === "number" && Number.isFinite(method.price) ? method.price : null,
   }));
-  const normalizedSaleMethods = saleMethods.length ? saleMethods : [{ id: `sale-${legacyQuantity}`, quantity: legacyQuantity, price: typeof raw.price === "number" && Number.isFinite(raw.price) ? raw.price : null }];
+  const normalizedSaleMethods: SaleMethod[] = saleMethods.length ? saleMethods : [{ id: `sale-${legacyQuantity}`, type: (legacyQuantity === 1 ? "unit" : "wholesale") as SaleMethodType, quantity: legacyQuantity, price: typeof raw.price === "number" && Number.isFinite(raw.price) ? raw.price : null }];
   const firstSaleMethod = normalizedSaleMethods[0];
   return {
     id: typeof raw.id === "string" && raw.id ? raw.id : `product-${Date.now()}`,
@@ -167,14 +171,14 @@ export function formatSaleMethod(product: Pick<Product, "saleMode" | "saleQuanti
   return `Venta por ${quantity} unidades`;
 }
 
-export function formatSaleMethodQuantity(quantity: number) {
-  const normalized = Math.max(1, Math.round(quantity));
-  if (normalized === 1) return "Venta por unidad";
-  if (normalized === 6) return "Venta por media docena (6 unidades)";
-  if (normalized === 12) return "Venta por docena (12 unidades)";
-  return `Venta por ${normalized} unidades`;
+export function formatSaleMethodQuantity(method: Pick<SaleMethod, "type" | "quantity">) {
+  const quantity = Math.max(1, Math.round(method.quantity));
+  if (method.type === "wholesale") return `Por mayor (${quantity} unidades)`;
+  if (method.type === "set") return "Por set";
+  if (method.type === "pack") return `Por pack (${quantity} sets)`;
+  return "Por unidad";
 }
 
 export function formatSaleMethods(product: Pick<Product, "saleMethods" | "saleMode" | "saleQuantity">) {
-  return product.saleMethods.length > 1 ? `${product.saleMethods.length} métodos disponibles` : formatSaleMethod(product);
+  return product.saleMethods.length > 1 ? `${product.saleMethods.length} métodos disponibles` : formatSaleMethodQuantity(product.saleMethods[0]);
 }

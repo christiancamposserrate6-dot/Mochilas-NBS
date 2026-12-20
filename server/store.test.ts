@@ -7,23 +7,34 @@ describe("métodos de venta", () => {
       id: "producto-prueba",
       name: "Producto de prueba",
       saleMethods: [
-        { id: "half-dozen", quantity: 6, price: 180 },
-        { id: "dozen", quantity: 12, price: 330 },
+        { id: "wholesale", type: "wholesale", quantity: 12, price: 1100 },
+        { id: "pack", type: "pack", quantity: 6, price: 750 },
       ],
     });
 
     expect(product.saleMethods).toEqual([
-      { id: "half-dozen", quantity: 6, price: 180 },
-      { id: "dozen", quantity: 12, price: 330 },
+      { id: "wholesale", type: "wholesale", quantity: 12, price: 1100 },
+      { id: "pack", type: "pack", quantity: 6, price: 750 },
     ]);
-    expect(product.price).toBe(180);
-    expect(formatSaleMethodQuantity(product.saleMethods[1].quantity)).toBe("Venta por docena (12 unidades)");
+    expect(product.price).toBe(1100);
+    expect(formatSaleMethodQuantity(product.saleMethods[0])).toBe("Por mayor (12 unidades)");
+    expect(formatSaleMethodQuantity(product.saleMethods[1])).toBe("Por pack (6 sets)");
+  });
+
+  it("conserva los métodos por unidad y por set", () => {
+    const product = normalizeProduct({ id: "producto-tipos", name: "Producto con tipos", saleMethods: [
+      { id: "unit", type: "unit", quantity: 1, price: 100 },
+      { id: "set", type: "set", quantity: 1, price: 750 },
+    ] });
+
+    expect(formatSaleMethodQuantity(product.saleMethods[0])).toBe("Por unidad");
+    expect(formatSaleMethodQuantity(product.saleMethods[1])).toBe("Por set");
   });
 
   it("convierte un producto antiguo en un método por unidad", () => {
     const product = normalizeProduct({ id: "producto-antiguo", name: "Producto antiguo", price: 75 });
 
-    expect(product.saleMethods).toEqual([{ id: "sale-1", quantity: 1, price: 75 }]);
-    expect(formatSaleMethodQuantity(product.saleMethods[0].quantity)).toBe("Venta por unidad");
+    expect(product.saleMethods).toEqual([{ id: "sale-1", type: "unit", quantity: 1, price: 75 }]);
+    expect(formatSaleMethodQuantity(product.saleMethods[0])).toBe("Por unidad");
   });
 });

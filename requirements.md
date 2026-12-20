@@ -10,8 +10,9 @@
 
 ## Productos y precios
 
-- Cada producto puede tener uno o varios métodos de venta. Cada método guarda su propia cantidad de unidades y su propio precio; por ejemplo, un mismo producto puede ofrecer media docena y docena.
-- El panel debe permitir añadir, editar y eliminar métodos de venta por producto, incluyendo cantidades personalizadas y precios por confirmar.
+- Cada producto puede tener uno o varios métodos de venta: por unidad, por mayor, por set y por pack.
+- Los métodos por mayor deben mostrar entre paréntesis la cantidad de unidades marcada; los métodos por pack deben mostrar entre paréntesis la cantidad de sets marcada. Por unidad y por set no muestran cantidad entre paréntesis.
+- El panel debe permitir añadir, editar y eliminar métodos de venta por producto, con su tipo, cantidad cuando corresponda y precio independiente.
 - En la ficha pública el cliente debe elegir uno de los métodos disponibles antes de agregar el producto al carrito.
 - El precio mostrado corresponde al método seleccionado, no se debe presentar engañosamente como precio unitario.
 - Los productos antiguos sin métodos explícitos se normalizan como venta por unidad.
