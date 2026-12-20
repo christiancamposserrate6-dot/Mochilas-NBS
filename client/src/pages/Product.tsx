@@ -1,7 +1,7 @@
 import { ArrowLeft, ChevronRight, Minus, Plus, ShoppingBag } from "lucide-react";
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { Link, useRoute } from "wouter";
-import { Product, formatPrice, formatSaleMethodQuantity, normalizeProduct, useStoreProducts } from "@/lib/store";
+import { Product, formatPrice, formatSaleMethodQuantity, loadStoreSnapshot, normalizeProduct, useStoreProducts } from "@/lib/store";
 import StoreHeader from "@/components/store/StoreHeader";
 import CartDrawer, { CartItem } from "@/components/store/CartDrawer";
 import ProductCard from "@/components/store/ProductCard";
@@ -9,6 +9,7 @@ import ProductCard from "@/components/store/ProductCard";
 export default function ProductPage() {
   const [, params] = useRoute("/producto/:slug");
   const products = useStoreProducts();
+  const [catalogReady, setCatalogReady] = useState(false);
   const rawProduct = products.find(item => item.slug === params?.slug);
   const product = rawProduct ? normalizeProduct(rawProduct) : undefined;
   const [selectedImage, setSelectedImage] = useState(0);
@@ -17,10 +18,17 @@ export default function ProductPage() {
   const [cartOpen, setCartOpen] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
 
+  useEffect(() => {
+    let active = true;
+    void loadStoreSnapshot().finally(() => { if (active) setCatalogReady(true); });
+    return () => { active = false; };
+  }, []);
+
   useLayoutEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   }, [product?.slug]);
 
+  if (!product && !catalogReady) return <div className="not-found" aria-live="polite"><p>Cargando ficha del producto…</p></div>;
   if (!product) return <div className="not-found"><Link href="/">Volver a la tienda</Link><h1>Este producto no está disponible.</h1></div>;
 
   const selectedSaleMethod = product.saleMethods.find(method => method.id === selectedSaleMethodId) ?? product.saleMethods[0];
