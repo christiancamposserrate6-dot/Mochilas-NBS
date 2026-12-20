@@ -4,7 +4,7 @@ import { Link } from "wouter";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { startLogin } from "@/const";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { Product, ProductOption, SaleMethod, SaleMethodType, StoreSettings, formatPrice, formatSaleMethodQuantity, formatSaleMethods, getStoreSettings, loadStoreSettings, loadStoreSnapshot, normalizeProduct, saveCategories, saveProducts, saveStoreSettings, syncStoreSettings, syncStoreSnapshot, useStoreCategories, useStoreProducts } from "@/lib/store";
+import { Product, ProductOption, SaleMethod, SaleMethodType, StoreSettings, formatPrice, formatSaleMethodQuantity, formatSaleMethods, getStoreSettings, loadStoreSettings, loadStoreSnapshot, normalizeProduct, normalizeProducts, saveCategories, saveProducts, saveStoreSettings, syncStoreSettings, syncStoreSnapshot, useStoreCategories, useStoreProducts } from "@/lib/store";
 
 type AdminSection = "products" | "categories" | "settings";
 const emptyOptions: ProductOption[] = [{ id: "mochila", name: "Mochila", price: null }, { id: "lonchera", name: "Lonchera", price: null }, { id: "estuchera", name: "Estuchera", price: null }];
@@ -65,7 +65,7 @@ export default function AdminPage() {
     if (!form.name.trim()) return;
     setSavingCatalog(true); setSaveError("");
     const next = normalizeProduct({ ...form, name: form.name.trim(), slug: form.slug || slugify(form.name) });
-    const nextProducts = editingProduct ? products.map(product => product.id === next.id ? next : product) : [...products, next];
+    const nextProducts = normalizeProducts(editingProduct ? products.map(product => product.id === next.id ? next : product) : [...products, next]);
     setSavingCatalog(false);
     setEditingProduct(null);
     setCreating(false);

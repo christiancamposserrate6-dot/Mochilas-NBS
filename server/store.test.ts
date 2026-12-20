@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatSaleMethodQuantity, normalizeProduct } from "../client/src/lib/store";
+import { formatSaleMethodQuantity, normalizeProduct, normalizeProducts } from "../client/src/lib/store";
 
 describe("métodos de venta", () => {
   it("conserva varios métodos con su cantidad y precio", () => {
@@ -36,5 +36,14 @@ describe("métodos de venta", () => {
 
     expect(product.saleMethods).toEqual([{ id: "sale-1", type: "unit", quantity: 1, price: 75 }]);
     expect(formatSaleMethodQuantity(product.saleMethods[0])).toBe("Por unidad");
+  });
+
+  it("asigna rutas únicas a productos con nombres repetidos", () => {
+    const products = normalizeProducts([
+      { id: "mochila-azul", name: "Mochila NBS", slug: "mochila-nbs" },
+      { id: "mochila-beige", name: "Mochila NBS", slug: "mochila-nbs" },
+    ]);
+
+    expect(products.map(product => product.slug)).toEqual(["mochila-nbs", "mochila-nbs-mochila-beige"]);
   });
 });

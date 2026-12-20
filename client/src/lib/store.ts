@@ -109,6 +109,23 @@ export function normalizeProduct(raw: Partial<Product>): Product {
   };
 }
 
+export function normalizeProducts(rawProducts: Partial<Product>[]): Product[] {
+  const usedSlugs = new Set<string>();
+  return rawProducts.map(raw => {
+    const product = normalizeProduct(raw);
+    const baseSlug = product.slug || product.name.toLowerCase().trim().replace(/[^a-z0-9áéíóúñü]+/gi, "-").replace(/^-|-$/g, "") || "producto";
+    let slug = baseSlug;
+    if (usedSlugs.has(slug)) {
+      const idSuffix = product.id.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(-24) || "producto";
+      slug = `${baseSlug}-${idSuffix}`;
+      let counter = 2;
+      while (usedSlugs.has(slug)) slug = `${baseSlug}-${idSuffix}-${counter++}`;
+    }
+    usedSlugs.add(slug);
+    return slug === product.slug ? product : { ...product, slug };
+  });
+}
+
 export const categories: string[] = ["Todos", "Mochilas", "Infantil", "Con ruedas", "Loncheras", "Sets escolares"];
 
 function readStored<T>(key: string, fallback: T): T {
@@ -132,7 +149,7 @@ export async function syncStoreSnapshot(snapshot: { products: Product[]; categor
   }
 }
 export async function syncStoreSettings(settings: StoreSettings): Promise<boolean> { try { const response = await fetch("/api/store/settings", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(settings), signal: AbortSignal.timeout(15000) }); return response.ok; } catch { return false; } }
-export function getProducts() { return readStored<Partial<Product>[]>(PRODUCTS_KEY, products).map(normalizeProduct); }
+export function getProducts() { return normalizeProducts(readStored<Partial<Product>[]>(PRODUCTS_KEY, products)); }
 export function saveProducts(value: Product[]) { try { localStorage.setItem(PRODUCTS_KEY, JSON.stringify(value)); } catch { localStorage.removeItem(PRODUCTS_KEY); } notifyStoreChange(value); }
 export function getCategories() { return readStored<string[]>(CATEGORIES_KEY, categories); }
 export function saveCategories(value: string[]) { localStorage.setItem(CATEGORIES_KEY, JSON.stringify(value)); notifyStoreChange(); }
@@ -140,7 +157,7 @@ export function getStoreSettings(): StoreSettings { const value = readStored<Par
 export function saveStoreSettings(value: StoreSettings) { localStorage.setItem("nbs-admin-settings", JSON.stringify(value)); notifyStoreChange(); }
 export function useStoreProducts() {
   const [value, setValue] = useState<Product[]>([]);
-  useEffect(() => { const refresh = (event?: Event) => { const detail = (event as CustomEvent<{ products?: Product[] }> | undefined)?.detail; setValue(detail?.products ?? getProducts()); }; const refreshFromServer = () => void loadStoreSnapshot().then(snapshot => setValue(snapshot?.products ? snapshot.products.map(normalizeProduct) : getProducts())); refreshFromServer(); const interval = window.setInterval(refreshFromServer, 30000); window.addEventListener("focus", refreshFromServer); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.clearInterval(interval); window.removeEventListener("focus", refreshFromServer); window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
+  useEffect(() => { const refresh = (event?: Event) => { const detail = (event as CustomEvent<{ products?: Product[] }> | undefined)?.detail; setValue(detail?.products ? normalizeProducts(detail.products) : getProducts()); }; const refreshFromServer = () => void loadStoreSnapshot().then(snapshot => setValue(snapshot?.products ? normalizeProducts(snapshot.products) : getProducts())); refreshFromServer(); const interval = window.setInterval(refreshFromServer, 30000); window.addEventListener("focus", refreshFromServer); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.clearInterval(interval); window.removeEventListener("focus", refreshFromServer); window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
   return value;
 }
 export function useStoreCategories() {
