@@ -153,7 +153,7 @@ export function getProducts() { return normalizeProducts(readStored<Partial<Prod
 export function saveProducts(value: Product[]) { try { localStorage.setItem(PRODUCTS_KEY, JSON.stringify(value)); } catch { localStorage.removeItem(PRODUCTS_KEY); } notifyStoreChange(value); }
 export function getCategories() { return readStored<string[]>(CATEGORIES_KEY, categories); }
 export function saveCategories(value: string[]) { localStorage.setItem(CATEGORIES_KEY, JSON.stringify(value)); notifyStoreChange(); }
-export function getStoreSettings(): StoreSettings { const value = readStored<Partial<StoreSettings>>("nbs-admin-settings", STORE_CONFIG); const storedEmails = Array.isArray(value.adminEmails) ? value.adminEmails : []; const coverImage = value.coverImage === "/products/1000198435.jpg" ? "" : value.coverImage ?? ""; return { ...STORE_CONFIG, ...value, whatsapp: STORE_CONFIG.whatsapp, coverImage, adminEmails: Array.from(new Set([...STORE_CONFIG.adminEmails, ...storedEmails].map(emailAddress => emailAddress.trim().toLowerCase()))) }; }
+export function getStoreSettings(): StoreSettings { const value = readStored<Partial<StoreSettings>>("nbs-admin-settings", STORE_CONFIG); const storedEmails = Array.isArray(value.adminEmails) ? value.adminEmails : []; const coverImage = value.coverImage === "/products/1000198435.jpg" ? "" : value.coverImage ?? ""; return { ...STORE_CONFIG, ...value, coverImage, adminEmails: Array.from(new Set([...STORE_CONFIG.adminEmails, ...storedEmails].map(emailAddress => emailAddress.trim().toLowerCase()))) }; }
 export function saveStoreSettings(value: StoreSettings) { localStorage.setItem("nbs-admin-settings", JSON.stringify(value)); notifyStoreChange(); }
 export function useStoreProducts() {
   const [value, setValue] = useState<Product[]>([]);
@@ -167,7 +167,7 @@ export function useStoreCategories() {
 }
 export function useStoreSettings() {
   const [value, setValue] = useState<StoreSettings>(getStoreSettings);
-  useEffect(() => { const refresh = () => setValue(getStoreSettings()); const refreshFromServer = () => void loadStoreSettings().then(settings => { if (settings) setValue({ ...STORE_CONFIG, ...settings, whatsapp: STORE_CONFIG.whatsapp, adminEmails: Array.from(new Set([...(STORE_CONFIG.adminEmails ?? []), ...(settings.adminEmails ?? [])])) }); }); refreshFromServer(); const interval = window.setInterval(refreshFromServer, 30000); window.addEventListener("focus", refreshFromServer); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.clearInterval(interval); window.removeEventListener("focus", refreshFromServer); window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
+  useEffect(() => { const refresh = () => setValue(getStoreSettings()); const refreshFromServer = () => void loadStoreSettings().then(settings => { if (settings) setValue({ ...STORE_CONFIG, ...settings, adminEmails: Array.from(new Set([...(STORE_CONFIG.adminEmails ?? []), ...(settings.adminEmails ?? [])])) }); }); refreshFromServer(); const interval = window.setInterval(refreshFromServer, 30000); window.addEventListener("focus", refreshFromServer); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.clearInterval(interval); window.removeEventListener("focus", refreshFromServer); window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
   return value;
 }
 

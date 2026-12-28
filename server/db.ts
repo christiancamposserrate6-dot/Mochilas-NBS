@@ -125,12 +125,12 @@ export async function saveStoreSnapshot(payload: unknown): Promise<void> {
   const currentSettings = current?.settings && typeof current.settings === "object" ? current.settings as Record<string, unknown> : {};
   const incomingSettings = incomingRecord.settings && typeof incomingRecord.settings === "object" ? incomingRecord.settings as Record<string, unknown> : {};
   const mergedSettings = { ...currentSettings, ...incomingSettings };
-  for (const key of ["businessName", "email", "instagram", "coverImage"] as const) {
-    if (incomingSettings[key] === "" && typeof currentSettings[key] === "string" && currentSettings[key]) mergedSettings[key] = currentSettings[key];
+  for (const key of ["businessName", "whatsapp", "email", "instagram", "coverImage"] as const) {
+    if (typeof incomingSettings[key] === "string" && !incomingSettings[key].trim() && typeof currentSettings[key] === "string" && currentSettings[key].trim()) mergedSettings[key] = currentSettings[key];
   }
   const settings = {
     ...mergedSettings,
-    whatsapp: "61200002",
+    whatsapp: typeof mergedSettings.whatsapp === "string" && mergedSettings.whatsapp.trim() ? mergedSettings.whatsapp.trim() : "61200002",
     adminEmails: Array.from(new Set([
       ...(Array.isArray(currentSettings.adminEmails) ? currentSettings.adminEmails : []),
       ...(Array.isArray(incomingSettings.adminEmails) ? incomingSettings.adminEmails : []),
