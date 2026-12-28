@@ -58,7 +58,8 @@ async function startServer() {
       if (!user || user.role !== "admin") return res.status(403).json({ error: "Admin access required" });
       const { products, categories, settings } = req.body ?? {};
       if (!Array.isArray(products) || !Array.isArray(categories) || !settings || typeof settings !== "object") return res.status(400).json({ error: "Invalid catalog payload" });
-      await saveStoreSnapshot({ products, categories, settings });
+      const current = await getStoreSnapshot<{ settings?: Record<string, unknown> }>();
+      await saveStoreSnapshot({ products, categories, settings: current?.settings ?? settings });
       res.json({ ok: true });
     } catch (error) {
       console.error("[Store] Failed to save catalog:", error);
