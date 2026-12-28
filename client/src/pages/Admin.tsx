@@ -57,7 +57,7 @@ export default function AdminPage() {
   const [savingCatalog, setSavingCatalog] = useState(false);
   const [saveError, setSaveError] = useState("");
 
-  useEffect(() => { if (!user) return; void loadStoreSnapshot().then(snapshot => { if (!snapshot?.products) void syncStoreSnapshot({ products, categories: categoryList, settings: getStoreSettings() }); }); void loadStoreSettings().then(settings => { if (!settings) return; setBusinessName(settings.businessName); setWhatsapp(settings.whatsapp); setEmail(settings.email); setInstagram(settings.instagram); setCoverImage(settings.coverImage); setAdminEmails(Array.from(new Set([...STORE_CONFIG.adminEmails, ...(settings.adminEmails ?? [])].map(emailAddress => emailAddress.trim().toLowerCase())))); }); }, [user]);
+  useEffect(() => { if (!user) return; void loadStoreSnapshot().then(snapshot => { if (!snapshot?.products) void syncStoreSnapshot({ products, categories: categoryList, settings: getStoreSettings() }); }); void loadStoreSettings().then(settings => { if (!settings) return; setBusinessName(settings.businessName); setWhatsapp(STORE_CONFIG.whatsapp); setEmail(settings.email); setInstagram(settings.instagram); setCoverImage(settings.coverImage); setAdminEmails(Array.from(new Set([...STORE_CONFIG.adminEmails, ...(settings.adminEmails ?? [])].map(emailAddress => emailAddress.trim().toLowerCase())))); }); }, [user]);
 
   const openNewProduct = () => { setEditingProduct(null); setCreating(true); setForm(emptyForm()); };
   const openEditProduct = (product: Product) => { setCreating(false); setEditingProduct(product); setForm({ ...product, colors: product.colors ?? [], options: product.options.map(option => ({ ...option })), saleMethods: product.saleMethods.map(method => ({ ...method })) }); };

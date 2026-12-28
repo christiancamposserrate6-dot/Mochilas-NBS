@@ -108,7 +108,7 @@ export async function saveStoreSnapshot(payload: unknown): Promise<void> {
       console.warn("[Database] Could not expand storeData payload capacity:", error);
     }
   }
-  const current = await getStoreSnapshot<{ products?: Array<Record<string, unknown>> }>();
+  const current = await getStoreSnapshot<{ products?: Array<Record<string, unknown>>; settings?: Record<string, unknown> }>();
   const incoming = payload as { products?: Array<Record<string, unknown>> };
   const currentProducts = Array.isArray(current?.products) ? current.products : [];
   const currentById = new Map(currentProducts.map(product => [String(product.id ?? ""), product]));
@@ -121,7 +121,24 @@ export async function saveStoreSnapshot(payload: unknown): Promise<void> {
     if (incomingIsPlaceholder && previousIsReal) return { ...product, image: previousImage, gallery: previous?.gallery ?? product.gallery };
     return product;
   }) : incoming?.products;
-  const safePayload = Array.isArray(products) ? { ...(payload as Record<string, unknown>), products } : payload;
+  const incomingRecord = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;
+  const currentSettings = current?.settings && typeof current.settings === "object" ? current.settings as Record<string, unknown> : {};
+  const incomingSettings = incomingRecord.settings && typeof incomingRecord.settings === "object" ? incomingRecord.settings as Record<string, unknown> : {};
+  const mergedSettings = { ...currentSettings, ...incomingSettings };
+  for (const key of ["businessName", "email", "instagram", "coverImage"] as const) {
+    if (incomingSettings[key] === "" && typeof currentSettings[key] === "string" && currentSettings[key]) mergedSettings[key] = currentSettings[key];
+  }
+  const settings = {
+    ...mergedSettings,
+    whatsapp: "61200002",
+    adminEmails: Array.from(new Set([
+      ...(Array.isArray(currentSettings.adminEmails) ? currentSettings.adminEmails : []),
+      ...(Array.isArray(incomingSettings.adminEmails) ? incomingSettings.adminEmails : []),
+      "christiancamposserrate6@gmail.com",
+      "floresballon@hotmail.com",
+    ].filter((email): email is string => typeof email === "string").map(email => email.trim().toLowerCase()))),
+  };
+  const safePayload = Array.isArray(products) ? { ...incomingRecord, products, settings } : { ...incomingRecord, settings };
   const serialized = JSON.stringify(safePayload);
   await db.insert(storeData).values({ id: 1, payload: serialized }).onDuplicateKeyUpdate({ set: { payload: serialized } });
 }
