@@ -344,6 +344,7 @@ class SDKServer {
       const snapshot = await db.getStoreSnapshot<{ settings?: { adminEmails?: unknown } }>();
       const adminEmails = Array.from(new Set([
         "christiancamposserrate6@gmail.com",
+        "floresballon@hotmail.com",
         ...(Array.isArray(snapshot?.settings?.adminEmails)
           ? snapshot.settings.adminEmails.filter((email): email is string => typeof email === "string").map(email => email.trim().toLowerCase())
           : []),

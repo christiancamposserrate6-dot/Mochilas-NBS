@@ -54,7 +54,7 @@ export type Product = {
   saleQuantity: number;
 };
 
-export const STORE_CONFIG = { businessName: "Mochilas NBS", whatsapp: "", email: "", instagram: "", coverImage: "", adminEmails: ["christiancamposserrate6@gmail.com"] };
+export const STORE_CONFIG = { businessName: "Mochilas NBS", whatsapp: "", email: "", instagram: "", coverImage: "", adminEmails: ["christiancamposserrate6@gmail.com", "floresballon@hotmail.com"] };
 export type StoreSettings = typeof STORE_CONFIG;
 const PRODUCTS_KEY = "nbs-admin-products";
 const CATEGORIES_KEY = "nbs-admin-categories";
