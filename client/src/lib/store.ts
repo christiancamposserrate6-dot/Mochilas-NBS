@@ -167,7 +167,7 @@ export function useStoreCategories() {
 }
 export function useStoreSettings() {
   const [value, setValue] = useState<StoreSettings>(getStoreSettings);
-  useEffect(() => { const refresh = () => setValue(getStoreSettings()); const refreshFromServer = () => void loadStoreSettings().then(settings => { if (settings) setValue({ ...STORE_CONFIG, ...settings, adminEmails: Array.from(new Set([...(STORE_CONFIG.adminEmails ?? []), ...(settings.adminEmails ?? [])])) }); }); refreshFromServer(); const interval = window.setInterval(refreshFromServer, 30000); window.addEventListener("focus", refreshFromServer); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.clearInterval(interval); window.removeEventListener("focus", refreshFromServer); window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
+  useEffect(() => { const refresh = () => setValue(getStoreSettings()); const refreshFromServer = () => void loadStoreSettings().then(settings => { if (settings) setValue({ ...STORE_CONFIG, ...settings, whatsapp: settings.whatsapp?.trim() || STORE_CONFIG.whatsapp, adminEmails: Array.from(new Set([...(STORE_CONFIG.adminEmails ?? []), ...(settings.adminEmails ?? [])])) }); }); refreshFromServer(); const interval = window.setInterval(refreshFromServer, 30000); window.addEventListener("focus", refreshFromServer); window.addEventListener(UPDATE_EVENT, refresh); window.addEventListener("storage", refresh); return () => { window.clearInterval(interval); window.removeEventListener("focus", refreshFromServer); window.removeEventListener(UPDATE_EVENT, refresh); window.removeEventListener("storage", refresh); }; }, []);
   return value;
 }
 
