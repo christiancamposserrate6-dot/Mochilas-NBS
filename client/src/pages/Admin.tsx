@@ -2,7 +2,6 @@ import { ArrowLeft, Check, Edit3, FileText, LockKeyhole, Package, Plus, Save, Se
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
-import { startLogin } from "@/const";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Product, ProductOption, SaleMethod, SaleMethodType, StoreSettings, STORE_CONFIG, formatPrice, formatSaleMethodQuantity, formatSaleMethods, getStoreSettings, loadStoreSettings, loadStoreSnapshot, normalizeProduct, normalizeProducts, saveCategories, saveProducts, saveStoreSettings, syncStoreSettings, syncStoreSnapshot, useStoreCategories, useStoreProducts } from "@/lib/store";
 
@@ -33,6 +32,34 @@ const compactProduct = async (product: Product) => {
   const compacted = await Promise.all(images.map(compactDataUrl));
   return normalizeProduct({ ...product, image: compacted[0] ?? product.image, gallery: compacted });
 };
+
+function EmailLoginCard() {
+  const [email, setEmail] = useState("");
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError("");
+    setSubmitting(true);
+    try {
+      const response = await fetch("/api/auth/email-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof payload.error === "string" ? payload.error : "No se pudo iniciar sesión.");
+      window.location.reload();
+    } catch (loginError) {
+      setError(loginError instanceof Error ? loginError.message : "No se pudo iniciar sesión.");
+      setSubmitting(false);
+    }
+  };
+
+  return <div className="admin-card"><span className="admin-lock"><LockKeyhole size={19} /></span><div><strong>Acceso administrativo</strong><p>Escribe uno de los correos autorizados para entrar al panel.</p><form onSubmit={submit} className="admin-login-form"><input type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="tu-correo@ejemplo.com" autoComplete="email" required /><button className="button button-dark" type="submit" disabled={submitting}>{submitting ? "Entrando…" : "Entrar con correo"}</button></form>{error && <small className="admin-save-error" role="alert">{error}</small>}<small>Acceso simple por correo; no usa Manus.</small></div></div>;
+}
 
 export default function AdminPage() {
   const { user, loading, logout } = useAuth();
@@ -90,7 +117,7 @@ export default function AdminPage() {
     <div className="admin-topbar"><Link href="/" className="admin-back"><ArrowLeft size={16} /> Volver a la tienda</Link><span className="admin-mark">NBS<span>.</span> / ADMIN</span></div>
     <section className="admin-shell">
       <span className="eyebrow">Área privada</span><h1>Panel<br /><em>administrativo.</em></h1>
-      {loading ? <div className="admin-card"><p>Verificando acceso...</p></div> : !user ? <div className="admin-card"><span className="admin-lock"><LockKeyhole size={19} /></span><div><strong>Acceso privado</strong><p>Inicia sesión para entrar al área administrativa de Mochilas NBS.</p><button className="button button-dark" onClick={() => startLogin()}>Iniciar sesión</button></div></div> : user.role === "admin" ? <div className="admin-card admin-welcome"><span className="admin-lock"><LockKeyhole size={19} /></span><div><strong>Hola, {user.name || "administrador"}</strong><p>Administra aquí el contenido de tu tienda NBS.</p><button className="button button-light" onClick={async () => { await logout(); startLogin(); }}>Cambiar de correo</button></div></div> : <div className="admin-card"><span className="admin-lock"><LockKeyhole size={19} /></span><div><strong>Acceso no autorizado</strong><p>La cuenta <strong>{user.email || "actual"}</strong> no está registrada como administradora.</p><button className="button button-dark" onClick={async () => { await logout(); startLogin(); }}>Cambiar de correo</button></div></div>}
+      {loading ? <div className="admin-card"><p>Verificando acceso...</p></div> : !user ? <EmailLoginCard /> : user.role === "admin" ? <div className="admin-card admin-welcome"><span className="admin-lock"><LockKeyhole size={19} /></span><div><strong>Hola, {user.name || "administrador"}</strong><p>Administra aquí el contenido de tu tienda NBS.</p><button className="button button-light" onClick={logout}>Cambiar de correo</button></div></div> : <div className="admin-card"><span className="admin-lock"><LockKeyhole size={19} /></span><div><strong>Acceso no autorizado</strong><p>La cuenta <strong>{user.email || "actual"}</strong> no está registrada como administradora.</p><button className="button button-dark" onClick={logout}>Cambiar de correo</button></div></div>}
       {user && user.role === "admin" && <><div className="admin-modules" role="tablist" aria-label="Secciones administrativas"><button className={activeSection === "products" ? "is-active" : ""} onClick={() => setActiveSection("products")}><Package size={18} /><span>Productos</span></button><button className={activeSection === "categories" ? "is-active" : ""} onClick={() => setActiveSection("categories")}><Tags size={18} /><span>Categorías</span></button><button className={activeSection === "settings" ? "is-active" : ""} onClick={() => setActiveSection("settings")}><Settings2 size={18} /><span>Configuración</span></button></div>
       {saveError && <div className="admin-save-error" role="alert">{saveError}</div>}
       <section className="admin-section-panel">

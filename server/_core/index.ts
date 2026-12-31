@@ -1,13 +1,16 @@
 import "dotenv/config";
+import { createHash } from "node:crypto";
 import express from "express";
 import { createServer } from "http";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { publicPlatformScript } from "./publicConfig";
 import { appRouter } from "../routers";
+import * as db from "../db";
 import { getStoreSnapshot, saveStoreSnapshot } from "../db";
 import { createContext } from "./context";
 import { sdk } from "./sdk";
+import { getSessionCookieOptions } from "./cookies";
 import { serveStatic, setupVite } from "./vite";
 
 async function startServer() {
@@ -17,6 +20,48 @@ async function startServer() {
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
+  app.post("/api/auth/email-login", async (req, res) => {
+    try {
+      const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        res.status(400).json({ error: "Escribe un correo válido." });
+        return;
+      }
+
+      const snapshot = await getStoreSnapshot<{ settings?: { adminEmails?: unknown } }>();
+      const configuredEmails = Array.isArray(snapshot?.settings?.adminEmails)
+        ? snapshot.settings.adminEmails.filter((value): value is string => typeof value === "string")
+        : [];
+      const allowedEmails = new Set([
+        "christiancamposserrate6@gmail.com",
+        "floresballon@hotmail.com",
+        ...configuredEmails.map(value => value.trim().toLowerCase()),
+      ]);
+      if (!allowedEmails.has(email)) {
+        res.status(403).json({ error: "Este correo no está autorizado como administrador." });
+        return;
+      }
+
+      const openId = `email:${createHash("sha256").update(email).digest("hex").slice(0, 58)}`;
+      await db.upsertUser({
+        openId,
+        name: email.split("@")[0],
+        email,
+        loginMethod: "email",
+        role: "admin",
+        lastSignedIn: new Date(),
+      });
+      const sessionToken = await sdk.createSessionToken(openId, { name: email.split("@")[0] });
+      res.cookie("webdev_app_session", sessionToken, {
+        ...getSessionCookieOptions(req),
+        maxAge: 1000 * 60 * 60 * 24 * 30,
+      });
+      res.set("Cache-Control", "no-store").json({ ok: true });
+    } catch (error) {
+      console.error("[Auth] Email login failed:", error instanceof Error ? error.message : "unknown error");
+      res.status(503).json({ error: "No se pudo iniciar sesión. Inténtalo nuevamente." });
+    }
+  });
   app.get("/api/platform/config.js", (_req, res) => {
     res.set("Cache-Control", "no-store").type("application/javascript").send(publicPlatformScript());
   });
